@@ -68,19 +68,23 @@ def parse_full_rewrite(llm_response: str, language: str = "python") -> Optional[
 
     Returns:
         Extracted code or None if not found
+
+    parallel_evox change: takes the LAST code block instead of the first.
+    Models that reason in the answer (e.g. Flint) write code sketches before
+    the final program, so the first block is often an incomplete fragment.
     """
     solution_block_pattern = r"```" + language + r"\n(.*?)```"
     matches = re.findall(solution_block_pattern, llm_response, re.DOTALL)
 
     if matches:
-        return matches[0].strip()
+        return matches[-1].strip()
 
     # Fallback to any solution block
     solution_block_pattern = r"```(.*?)```"
     matches = re.findall(solution_block_pattern, llm_response, re.DOTALL)
 
     if matches:
-        return matches[0].strip()
+        return matches[-1].strip()
 
     # Fallback to plain text
     return llm_response

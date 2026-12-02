@@ -1,0 +1,165 @@
+15:06:17 WARNING [config] Unknown model 'flint': no provider matched. Use 'provider/model' format (e.g. 'openai/my-model') or set api_base explicitly.
+15:06:17 WARNING [config] Unknown model 'flint': no provider matched. Use 'provider/model' format (e.g. 'openai/my-model') or set api_base explicitly.
+15:06:17 WARNING [config] Unknown model 'flint': no provider matched. Use 'provider/model' format (e.g. 'openai/my-model') or set api_base explicitly.
+15:06:17 WARNING [config] Unknown model 'flint': no provider matched. Use 'provider/model' format (e.g. 'openai/my-model') or set api_base explicitly.
+15:06:17 [controller] Meta-search LLM connectivity verified (guide: http://localhost:11434/v1, meta: http://localhost:11434/v1)
+15:06:47 [default_discovery_controller] Iteration 1: Program ebb353ee-3ea7-4fef-94aa-1e9bc09f7430 (parent: fbac1064-ff84-4e6c-a092-b75c8c020a78) completed in 26.57s (llm: 26.45s, eval: 0.11s)
+15:06:47 [default_discovery_controller] 🌟 New best solution found at iteration 1
+15:08:31 WARNING [default_discovery_controller] Evaluation failed (attempt 1/3): validity=0.0, error=Traceback (most recent call last):
+  File "/home/omar/Desktop/code-stuff/parallel_evox/benchmarks/bin_packing/evaluator.py", line 74, in <module>
+    _worker(sys.argv[2], sys.argv[3])
+  File "/home/omar/Desktop/code-stuff/parallel_evox/benchmarks/bin_packing/evaluator.py", line 69, in _worker
+    metrics = score_instances(module.priority, load_instances(split))
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/omar/Desktop/code-stuff/parallel_evox/benchmarks/bin_packing/packing.py", line 64, in score_instances
+    used, lb = pack_online(priority, inst), lower_bound(inst)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/omar/Desktop/code-stuff/parallel_evox/benchmarks/bin_packing/packing.py", line 40, in pack_online
+    raise InvalidPriority(
+packing.InvalidPriority: priority returned shape () (expected (1,)) or non-finite values
+15:10:16 [default_discovery_controller] Iteration 2: Program 57ffd17d-77cc-48bd-8955-a3dd9e917509 (parent: ebb353ee-3ea7-4fef-94aa-1e9bc09f7430) completed in 209.48s (llm: 105.57s, eval: 0.12s)
+15:11:47 [default_discovery_controller] Iteration 4: Program b00da00a-3d87-4f26-82f8-09eb2325fd53 (parent: fbac1064-ff84-4e6c-a092-b75c8c020a78) completed in 90.38s (llm: 90.25s, eval: 0.13s)
+15:12:35 [default_discovery_controller] Iteration 5: Program fde629cc-327d-40c4-a855-a499d8635508 (parent: b00da00a-3d87-4f26-82f8-09eb2325fd53) completed in 48.09s (llm: 47.96s, eval: 0.13s)
+15:14:15 [default_discovery_controller] Iteration 6: Program 8d5f4219-4613-4f26-9c6b-fefdb1bd87d7 (parent: fbac1064-ff84-4e6c-a092-b75c8c020a78) completed in 100.51s (llm: 100.36s, eval: 0.15s)
+15:15:59 [default_discovery_controller] Iteration 7: Program 47a0e945-36bc-4d3d-b6af-77cac51f77fa (parent: b00da00a-3d87-4f26-82f8-09eb2325fd53) completed in 103.50s (llm: 103.39s, eval: 0.11s)
+15:17:25 [default_discovery_controller] Iteration 8: Program b70add61-0b00-4dbd-80f1-a59666f92c8c (parent: ebb353ee-3ea7-4fef-94aa-1e9bc09f7430) completed in 86.16s (llm: 85.97s, eval: 0.18s)
+15:17:52 [default_discovery_controller] Iteration 9: Program 71dcfe3e-8948-44ca-b6df-cdfe6c4477c7 (parent: b00da00a-3d87-4f26-82f8-09eb2325fd53) completed in 27.29s (llm: 27.14s, eval: 0.15s)
+15:19:31 WARNING [default_discovery_controller] Generated solution exceeds maximum length (iteration=10, attempt 1/3): 90940 > 20000
+15:21:22 WARNING [default_discovery_controller] Evaluation failed (attempt 2/3): validity=0.0, error=Traceback (most recent call last):
+  File "/home/omar/Desktop/code-stuff/parallel_evox/benchmarks/bin_packing/evaluator.py", line 74, in <module>
+    _worker(sys.argv[2], sys.argv[3])
+  File "/home/omar/Desktop/code-stuff/parallel_evox/benchmarks/bin_packing/evaluator.py", line 69, in _worker
+    metrics = score_instances(module.priority, load_instances(split))
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/omar/Desktop/code-stuff/parallel_evox/benchmarks/bin_packing/packing.py", line 64, in score_instances
+    used, lb = pack_online(priority, inst), lower_bound(inst)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/omar/Desktop/code-stuff/parallel_evox/benchmarks/bin_packing/packing.py", line 38, in pack_online
+    scores = np.asarray(priority(item / capacity, bins), dtype=float)
+                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/tmpmsxjicq8.py", line 9, in priority
+    penalty = 10.0 * np.maximum(0.0, 0.3 - frac)
+                     ^^
+NameError: name 'np' is not defined
+15:21:26 WARNING [default_discovery_controller] Evaluation failed (attempt 3/3): validity=0.0, error=Traceback (most recent call last):
+  File "/home/omar/Desktop/code-stuff/parallel_evox/benchmarks/bin_packing/evaluator.py", line 74, in <module>
+    _worker(sys.argv[2], sys.argv[3])
+  File "/home/omar/Desktop/code-stuff/parallel_evox/benchmarks/bin_packing/evaluator.py", line 68, in _worker
+    spec.loader.exec_module(module)
+  File "<frozen importlib._bootstrap_external>", line 991, in exec_module
+  File "<frozen importlib._bootstrap_external>", line 1129, in get_code
+  File "<frozen importlib._bootstrap_external>", line 1059, in source_to_code
+  File "<frozen importlib._bootstrap>", line 488, in _call_with_frames_removed
+  File "/tmp/tmp1wmpdymu.py", line 3
+    Wait — actually looking at history: Attempt 3 gave 0.8559 with the penalty version. Program 3 and Program 4 are identical (0.8559). Then "Current Solution" shows squared leftover version with 0.8837. The task says focus on improving combined score, currently 0.8837.
+         ^
+SyntaxError: invalid character '—' (U+2014)
+15:21:26 ERROR [default_discovery_controller] All 3 retry attempts failed. Final error: Traceback (most recent call last):
+  File "/home/omar/Desktop/code-stuff/parallel_evox/benchmarks/bin_packing/evaluator.py", line 74, in <module>
+    _worker(sys.argv[2], sys.argv[3])
+  File "/home/omar/Desktop/code-stuff/parallel_evox/benchmarks/bin_packing/evaluator.py", line 68, in _worker
+    spec.loader.exec_module(module)
+  File "<frozen importlib._bootstrap_external>", line 991, in exec_module
+  File "<frozen importlib._bootstrap_external>", line 1129, in get_code
+  File "<frozen importlib._bootstrap_external>", line 1059, in source_to_code
+  File "<frozen importlib._bootstrap>", line 488, in _call_with_frames_removed
+  File "/tmp/tmp1wmpdymu.py", line 3
+    Wait — actually looking at history: Attempt 3 gave 0.8559 with the penalty version. Program 3 and Program 4 are identical (0.8559). Then "Current Solution" shows squared leftover version with 0.8837. The task says focus on improving combined score, currently 0.8837.
+         ^
+SyntaxError: invalid character '—' (U+2014)
+15:21:26 WARNING [controller] Iteration 10 failed (used 3 attempts): Evaluator failed after 3 attempts: Traceback (most recent call last):
+  File "/home/omar/Desktop/code-stuff/parallel_evox/benchmarks/bin_packing/evaluator.py", line 74, in <module>
+    _worker(sys.argv[2], sys.argv[3])
+  File "/home/omar/Desktop/code-stuff/parallel_evox/benchmarks/bin_packing/evaluator.py", line 68, in _worker
+    spec.loader.exec_module(module)
+  File "<frozen importlib._bootstrap_external>", line 991, in exec_module
+  File "<frozen importlib._bootstrap_external>", line 1129, in get_code
+  File "<frozen importlib._bootstrap_external>", line 1059, in source_to_code
+  File "<frozen importlib._bootstrap>", line 488, in _call_with_frames_removed
+  File "/tmp/tmp1wmpdymu.py", line 3
+    Wait — actually looking at history: Attempt 3 gave 0.8559 with the penalty version. Program 3 and Program 4 are identical (0.8559). Then "Current Solution" shows squared leftover version with 0.8837. The task says focus on improving combined score, currently 0.8837.
+         ^
+SyntaxError: invalid character '—' (U+2014)
+15:21:26 [controller] [SOLUTION EVOLUTION] Evolution completed: evox
+15:21:26 [runner] Checkpoint 10: best=uniform=0.9513, weibull=0.9581, triplets=0.9043, staged=0.7213, uniform_excess_pct=5.1191, weibull_excess_pct=4.3773, triplets_excess_pct=10.6000, staged_excess_pct=38.6400, combined_score=0.8837, validity=1.0000, eval_time=0.1134
+15:21:26 [runner] Test evaluation for best program: uniform=0.9513, weibull=0.9581, triplets=0.9043, staged=0.7213, uniform_excess_pct=5.1191, weibull_excess_pct=4.3773, triplets_excess_pct=10.6000, staged_excess_pct=38.6400, combined_score=0.8837, validity=1.0000, eval_time=0.1135
+15:21:26 [runner] Discovery completed. Best: uniform=0.9513, weibull=0.9581, triplets=0.9043, staged=0.7213, uniform_excess_pct=5.1191, weibull_excess_pct=4.3773, triplets_excess_pct=10.6000, staged_excess_pct=38.6400, combined_score=0.8837, validity=1.0000, eval_time=0.1134, test_uniform=0.9513, test_weibull=0.9581, test_triplets=0.9043, test_staged=0.7213, test_uniform_excess_pct=5.1191, test_weibull_excess_pct=4.3773, test_triplets_excess_pct=10.6000, test_staged_excess_pct=38.6400, test_combined_score=0.8837, test_validity=1.0000, test_eval_time=0.1135
+Evaluation (train): combined_score=0.88140
+Evaluation (train): combined_score=0.88374
+Evaluation failed: Traceback (most recent call last):
+  File "/home/omar/Desktop/code-stuff/parallel_evox/benchmarks/bin_packing/evaluator.py", line 74, in <module>
+    _worker(sys.argv[2], sys.argv[3])
+  File "/home/omar/Desktop/code-stuff/parallel_evox/benchmarks/bin_packing/evaluator.py", line 69, in _worker
+    metrics = score_instances(module.priority, load_instances(split))
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/omar/Desktop/code-stuff/parallel_evox/benchmarks/bin_packing/packing.py", line 64, in score_instances
+    used, lb = pack_online(priority, inst), lower_bound(inst)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/omar/Desktop/code-stuff/parallel_evox/benchmarks/bin_packing/packing.py", line 40, in pack_online
+    raise InvalidPriority(
+packing.InvalidPriority: priority returned shape () (expected (1,)) or non-finite values
+Evaluation (train): combined_score=0.88374
+Evaluation (train): combined_score=0.80730
+Evaluation (train): combined_score=0.81407
+Evaluation (train): combined_score=0.85587
+Evaluation (train): combined_score=0.88374
+Evaluation (train): combined_score=0.87692
+Evaluation (train): combined_score=0.85587
+Evaluation failed: Traceback (most recent call last):
+  File "/home/omar/Desktop/code-stuff/parallel_evox/benchmarks/bin_packing/evaluator.py", line 74, in <module>
+    _worker(sys.argv[2], sys.argv[3])
+  File "/home/omar/Desktop/code-stuff/parallel_evox/benchmarks/bin_packing/evaluator.py", line 69, in _worker
+    metrics = score_instances(module.priority, load_instances(split))
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/omar/Desktop/code-stuff/parallel_evox/benchmarks/bin_packing/packing.py", line 64, in score_instances
+    used, lb = pack_online(priority, inst), lower_bound(inst)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/omar/Desktop/code-stuff/parallel_evox/benchmarks/bin_packing/packing.py", line 38, in pack_online
+    scores = np.asarray(priority(item / capacity, bins), dtype=float)
+                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/tmpmsxjicq8.py", line 9, in priority
+    penalty = 10.0 * np.maximum(0.0, 0.3 - frac)
+                     ^^
+NameError: name 'np' is not defined
+Evaluation failed: Traceback (most recent call last):
+  File "/home/omar/Desktop/code-stuff/parallel_evox/benchmarks/bin_packing/evaluator.py", line 74, in <module>
+    _worker(sys.argv[2], sys.argv[3])
+  File "/home/omar/Desktop/code-stuff/parallel_evox/benchmarks/bin_packing/evaluator.py", line 68, in _worker
+    spec.loader.exec_module(module)
+  File "<frozen importlib._bootstrap_external>", line 991, in exec_module
+  File "<frozen importlib._bootstrap_external>", line 1129, in get_code
+  File "<frozen importlib._bootstrap_external>", line 1059, in source_to_code
+  File "<frozen importlib._bootstrap>", line 488, in _call_with_frames_removed
+  File "/tmp/tmp1wmpdymu.py", line 3
+    Wait — actually looking at history: Attempt 3 gave 0.8559 with the penalty version. Program 3 and Program 4 are identical (0.8559). Then "Current Solution" shows squared leftover version with 0.8837. The task says focus on improving combined score, currently 0.8837.
+         ^
+SyntaxError: invalid character '—' (U+2014)
+Evaluation (train): combined_score=0.88374
+
+Discovery complete!
+Best program metrics:
+  uniform: 0.9513
+  weibull: 0.9581
+  triplets: 0.9043
+  staged: 0.7213
+  uniform_excess_pct: 5.1191
+  weibull_excess_pct: 4.3773
+  triplets_excess_pct: 10.6000
+  staged_excess_pct: 38.6400
+  combined_score: 0.8837
+  validity: 1.0000
+  eval_time: 0.1134
+  test_uniform: 0.9513
+  test_weibull: 0.9581
+  test_triplets: 0.9043
+  test_staged: 0.7213
+  test_uniform_excess_pct: 5.1191
+  test_weibull_excess_pct: 4.3773
+  test_triplets_excess_pct: 10.6000
+  test_staged_excess_pct: 38.6400
+  test_combined_score: 0.8837
+  test_validity: 1.0000
+  test_eval_time: 0.1135
+
+Latest checkpoint: runs/smoke_parser_10/checkpoints/checkpoint_10
+To resume: --checkpoint runs/smoke_parser_10/checkpoints/checkpoint_10

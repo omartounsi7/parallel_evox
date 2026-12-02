@@ -1,0 +1,33 @@
+{
+  "id": "ebb353ee-3ea7-4fef-94aa-1e9bc09f7430",
+  "generation": 0,
+  "iteration": 1,
+  "timestamp": 1796245607.3608556,
+  "parent_id": "fbac1064-ff84-4e6c-a092-b75c8c020a78",
+  "metrics": {
+    "uniform": 0.9513070411181074,
+    "weibull": 0.9580652753781624,
+    "triplets": 0.9042939327911318,
+    "staged": 0.7213036551893612,
+    "uniform_excess_pct": 5.119141140810221,
+    "weibull_excess_pct": 4.377302178385264,
+    "triplets_excess_pct": 10.6,
+    "staged_excess_pct": 38.64,
+    "combined_score": 0.8837424761191908,
+    "validity": 1.0,
+    "eval_time": 0.11340093612670898,
+    "test_uniform": 0.9513070411181074,
+    "test_weibull": 0.9580652753781624,
+    "test_triplets": 0.9042939327911318,
+    "test_staged": 0.7213036551893612,
+    "test_uniform_excess_pct": 5.119141140810221,
+    "test_weibull_excess_pct": 4.377302178385264,
+    "test_triplets_excess_pct": 10.6,
+    "test_staged_excess_pct": 38.64,
+    "test_combined_score": 0.8837424761191908,
+    "test_validity": 1.0,
+    "test_eval_time": 0.11352276802062988
+  },
+  "language": "python",
+  "saved_at": 1796246486.6997645
+}

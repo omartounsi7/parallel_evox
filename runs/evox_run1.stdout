@@ -1,0 +1,152 @@
+14:33:48 WARNING [config] Unknown model 'flint': no provider matched. Use 'provider/model' format (e.g. 'openai/my-model') or set api_base explicitly.
+14:33:48 WARNING [config] Unknown model 'flint': no provider matched. Use 'provider/model' format (e.g. 'openai/my-model') or set api_base explicitly.
+14:33:48 WARNING [config] Unknown model 'flint': no provider matched. Use 'provider/model' format (e.g. 'openai/my-model') or set api_base explicitly.
+14:33:48 WARNING [config] Unknown model 'flint': no provider matched. Use 'provider/model' format (e.g. 'openai/my-model') or set api_base explicitly.
+14:33:51 [controller] Meta-search LLM connectivity verified (guide: http://localhost:11434/v1, meta: http://localhost:11434/v1)
+14:34:17 WARNING [default_discovery_controller] Evaluation failed (attempt 1/3): validity=0.0, error=Traceback (most recent call last):
+  File "/home/omar/Desktop/code-stuff/parallel_evox/benchmarks/bin_packing/evaluator.py", line 74, in <module>
+    _worker(sys.argv[2], sys.argv[3])
+  File "/home/omar/Desktop/code-stuff/parallel_evox/benchmarks/bin_packing/evaluator.py", line 68, in _worker
+    spec.loader.exec_module(module)
+  File "<frozen importlib._bootstrap_external>", line 995, in exec_module
+  File "<frozen importlib._bootstrap>", line 488, in _call_with_frames_removed
+  File "/tmp/tmp5ranen_w.py", line 1, in <module>
+    def priority(item: float, bins: np.ndarray) -> np.ndarray:
+                                    ^^
+NameError: name 'np' is not defined
+14:34:29 [default_discovery_controller] Iteration 1: Program 4c974c9f-1480-481e-b91f-5c33432fbeea (parent: 5d62b2f8-5cf0-47d0-b852-4a6d3da13c8e) completed in 35.73s (llm: 12.11s, eval: 0.11s)
+14:34:29 [default_discovery_controller] 🌟 New best solution found at iteration 1
+14:36:12 WARNING [default_discovery_controller] Evaluation failed (attempt 1/3): validity=0.0, error=Traceback (most recent call last):
+  File "/home/omar/Desktop/code-stuff/parallel_evox/benchmarks/bin_packing/evaluator.py", line 74, in <module>
+    _worker(sys.argv[2], sys.argv[3])
+  File "/home/omar/Desktop/code-stuff/parallel_evox/benchmarks/bin_packing/evaluator.py", line 68, in _worker
+    spec.loader.exec_module(module)
+  File "<frozen importlib._bootstrap_external>", line 995, in exec_module
+  File "<frozen importlib._bootstrap>", line 488, in _call_with_frames_removed
+  File "/tmp/tmpfooncqxj.py", line 1, in <module>
+    def priority(item: float, bins: np.ndarray) -> np.ndarray:
+                                    ^^
+NameError: name 'np' is not defined
+14:37:54 WARNING [default_discovery_controller] Evaluation failed (attempt 2/3): validity=0.0, error=Traceback (most recent call last):
+  File "/home/omar/Desktop/code-stuff/parallel_evox/benchmarks/bin_packing/evaluator.py", line 74, in <module>
+    _worker(sys.argv[2], sys.argv[3])
+  File "/home/omar/Desktop/code-stuff/parallel_evox/benchmarks/bin_packing/evaluator.py", line 69, in _worker
+    metrics = score_instances(module.priority, load_instances(split))
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/omar/Desktop/code-stuff/parallel_evox/benchmarks/bin_packing/packing.py", line 64, in score_instances
+    used, lb = pack_online(priority, inst), lower_bound(inst)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/omar/Desktop/code-stuff/parallel_evox/benchmarks/bin_packing/packing.py", line 38, in pack_online
+    scores = np.asarray(priority(item / capacity, bins), dtype=float)
+                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/tmpcswgue1q.py", line 2, in priority
+    bins = np.asarray(bins, dtype=float)
+           ^^
+NameError: name 'np' is not defined
+14:39:38 WARNING [default_discovery_controller] Evaluation failed (attempt 3/3): validity=0.0, error=Traceback (most recent call last):
+  File "/home/omar/Desktop/code-stuff/parallel_evox/benchmarks/bin_packing/evaluator.py", line 74, in <module>
+    _worker(sys.argv[2], sys.argv[3])
+  File "/home/omar/Desktop/code-stuff/parallel_evox/benchmarks/bin_packing/evaluator.py", line 68, in _worker
+    spec.loader.exec_module(module)
+  File "<frozen importlib._bootstrap_external>", line 991, in exec_module
+  File "<frozen importlib._bootstrap_external>", line 1129, in get_code
+  File "<frozen importlib._bootstrap_external>", line 1059, in source_to_code
+  File "<frozen importlib._bootstrap>", line 488, in _call_with_frames_removed
+  File "/tmp/tmp44a5yf3u.py", line 9
+    # choose the bin with the largest leftover that is <= some bound?
+                                                                     ^
+IndentationError: expected an indented block after 'if' statement on line 7
+14:39:38 ERROR [default_discovery_controller] All 3 retry attempts failed. Final error: Traceback (most recent call last):
+  File "/home/omar/Desktop/code-stuff/parallel_evox/benchmarks/bin_packing/evaluator.py", line 74, in <module>
+    _worker(sys.argv[2], sys.argv[3])
+  File "/home/omar/Desktop/code-stuff/parallel_evox/benchmarks/bin_packing/evaluator.py", line 68, in _worker
+    spec.loader.exec_module(module)
+  File "<frozen importlib._bootstrap_external>", line 991, in exec_module
+  File "<frozen importlib._bootstrap_external>", line 1129, in get_code
+  File "<frozen importlib._bootstrap_external>", line 1059, in source_to_code
+  File "<frozen importlib._bootstrap>", line 488, in _call_with_frames_removed
+  File "/tmp/tmp44a5yf3u.py", line 9
+    # choose the bin with the largest leftover that is <= some bound?
+                                                                     ^
+IndentationError: expected an indented block after 'if' statement on line 7
+14:39:38 WARNING [controller] Iteration 3 failed (used 3 attempts): Evaluator failed after 3 attempts: Traceback (most recent call last):
+  File "/home/omar/Desktop/code-stuff/parallel_evox/benchmarks/bin_packing/evaluator.py", line 74, in <module>
+    _worker(sys.argv[2], sys.argv[3])
+  File "/home/omar/Desktop/code-stuff/parallel_evox/benchmarks/bin_packing/evaluator.py", line 68, in _worker
+    spec.loader.exec_module(module)
+  File "<frozen importlib._bootstrap_external>", line 991, in exec_module
+  File "<frozen importlib._bootstrap_external>", line 1129, in get_code
+  File "<frozen importlib._bootstrap_external>", line 1059, in source_to_code
+  File "<frozen importlib._bootstrap>", line 488, in _call_with_frames_removed
+  File "/tmp/tmp44a5yf3u.py", line 9
+    # choose the bin with the largest leftover that is <= some bound?
+                                                                     ^
+IndentationError: expected an indented block after 'if' statement on line 7
+14:41:19 [default_discovery_controller] Iteration 6: Program fc2e6037-8085-40f9-98ea-cb4be3446ffc (parent: 5d62b2f8-5cf0-47d0-b852-4a6d3da13c8e) completed in 101.32s (llm: 101.21s, eval: 0.11s)
+14:43:04 [default_discovery_controller] Iteration 7: Program 7154bcf0-7fd6-4312-ac31-1b0046791016 (parent: fc2e6037-8085-40f9-98ea-cb4be3446ffc) completed in 104.97s (llm: 104.86s, eval: 0.11s)
+14:44:45 WARNING [default_discovery_controller] Generated solution exceeds maximum length (iteration=8, attempt 1/3): 85420 > 20000
+14:46:28 WARNING [default_discovery_controller] Generated solution exceeds maximum length (iteration=8, attempt 2/3): 92224 > 20000
+14:48:10 WARNING [default_discovery_controller] Generated solution exceeds maximum length (iteration=8, attempt 3/3): 97868 > 20000
+14:48:10 ERROR [default_discovery_controller] All 3 retry attempts failed due to parse/validation error: Generated solution exceeds maximum length (97868 > 20000)
+14:48:10 WARNING [controller] Iteration 8 failed (used 3 attempts): Generated solution exceeds maximum length (97868 > 20000) (after 3 attempts)
+14:49:51 WARNING [default_discovery_controller] Evaluation failed (attempt 1/3): validity=0.0, error=Traceback (most recent call last):
+  File "/home/omar/Desktop/code-stuff/parallel_evox/benchmarks/bin_packing/evaluator.py", line 74, in <module>
+    _worker(sys.argv[2], sys.argv[3])
+  File "/home/omar/Desktop/code-stuff/parallel_evox/benchmarks/bin_packing/evaluator.py", line 68, in _worker
+    spec.loader.exec_module(module)
+  File "<frozen importlib._bootstrap_external>", line 991, in exec_module
+  File "<frozen importlib._bootstrap_external>", line 1129, in get_code
+  File "<frozen importlib._bootstrap_external>", line 1059, in source_to_code
+  File "<frozen importlib._bootstrap>", line 488, in _call_with_frames_removed
+  File "/tmp/tmp3c4mejqd.py", line 3
+    # but avoid creating very small leftovers that are unlikely to be reused?
+                                                                             ^
+IndentationError: expected an indented block after function definition on line 1
+14:51:34 WARNING [default_discovery_controller] Evaluation failed (attempt 2/3): validity=0.0, error=Traceback (most recent call last):
+  File "/home/omar/Desktop/code-stuff/parallel_evox/benchmarks/bin_packing/evaluator.py", line 74, in <module>
+    _worker(sys.argv[2], sys.argv[3])
+  File "/home/omar/Desktop/code-stuff/parallel_evox/benchmarks/bin_packing/evaluator.py", line 69, in _worker
+    metrics = score_instances(module.priority, load_instances(split))
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/omar/Desktop/code-stuff/parallel_evox/benchmarks/bin_packing/packing.py", line 64, in score_instances
+    used, lb = pack_online(priority, inst), lower_bound(inst)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/omar/Desktop/code-stuff/parallel_evox/benchmarks/bin_packing/packing.py", line 40, in pack_online
+    raise InvalidPriority(
+packing.InvalidPriority: priority returned shape () (expected (1,)) or non-finite values
+14:51:56 WARNING [default_discovery_controller] Generated solution exceeds maximum length (iteration=11, attempt 3/3): 20969 > 20000
+14:51:56 ERROR [default_discovery_controller] All 3 retry attempts failed due to parse/validation error: Generated solution exceeds maximum length (20969 > 20000)
+14:51:56 WARNING [controller] Iteration 11 failed (used 3 attempts): Generated solution exceeds maximum length (20969 > 20000) (after 3 attempts)
+14:53:40 WARNING [default_discovery_controller] Generated solution exceeds maximum length (iteration=14, attempt 1/3): 87516 > 20000
+14:55:22 WARNING [default_discovery_controller] Generated solution exceeds maximum length (iteration=14, attempt 2/3): 98539 > 20000
+14:57:08 WARNING [default_discovery_controller] Generated solution exceeds maximum length (iteration=14, attempt 3/3): 91745 > 20000
+14:57:08 ERROR [default_discovery_controller] All 3 retry attempts failed due to parse/validation error: Generated solution exceeds maximum length (91745 > 20000)
+14:57:08 WARNING [controller] Iteration 14 failed (used 3 attempts): Generated solution exceeds maximum length (91745 > 20000) (after 3 attempts)
+14:58:39 [default_discovery_controller] Iteration 17: Program 5fecab22-8af9-46c3-b0b5-368305e2d5b8 (parent: 4c974c9f-1480-481e-b91f-5c33432fbeea) completed in 90.57s (llm: 90.44s, eval: 0.13s)
+15:00:28 WARNING [default_discovery_controller] Evaluation failed (attempt 1/3): validity=0.0, error=Traceback (most recent call last):
+  File "/home/omar/Desktop/code-stuff/parallel_evox/benchmarks/bin_packing/evaluator.py", line 74, in <module>
+    _worker(sys.argv[2], sys.argv[3])
+  File "/home/omar/Desktop/code-stuff/parallel_evox/benchmarks/bin_packing/evaluator.py", line 68, in _worker
+    spec.loader.exec_module(module)
+  File "<frozen importlib._bootstrap_external>", line 991, in exec_module
+  File "<frozen importlib._bootstrap_external>", line 1129, in get_code
+  File "<frozen importlib._bootstrap_external>", line 1059, in source_to_code
+  File "<frozen importlib._bootstrap>", line 488, in _call_with_frames_removed
+  File "/tmp/tmpzua7jcuz.py", line 1
+    return item - bins.astype(float)
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+SyntaxError: 'return' outside function
+15:01:52 WARNING [default_discovery_controller] Evaluation failed (attempt 2/3): validity=0.0, error=Traceback (most recent call last):
+  File "/home/omar/Desktop/code-stuff/parallel_evox/benchmarks/bin_packing/evaluator.py", line 74, in <module>
+    _worker(sys.argv[2], sys.argv[3])
+  File "/home/omar/Desktop/code-stuff/parallel_evox/benchmarks/bin_packing/evaluator.py", line 68, in _worker
+    spec.loader.exec_module(module)
+  File "<frozen importlib._bootstrap_external>", line 995, in exec_module
+  File "<frozen importlib._bootstrap>", line 488, in _call_with_frames_removed
+  File "/tmp/tmpvjmm_31v.py", line 1, in <module>
+    def priority(item: float, bins: np.ndarray) -> np.ndarray:
+                                    ^^
+NameError: name 'np' is not defined
+15:03:25 [default_discovery_controller] Iteration 18: Program 9c2aae16-9aa8-402f-bc50-54ffb233dc0e (parent: 4c974c9f-1480-481e-b91f-5c33432fbeea) completed in 286.02s (llm: 92.62s, eval: 0.12s)
+15:03:36 [runner] Signal 15 received, shutting down...
+15:03:36 [default_discovery_controller] Graceful shutdown requested...
