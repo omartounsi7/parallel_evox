@@ -1,7 +1,8 @@
 # Bin-packing suite: evolve an online bin-packing priority function.
 # Usage: skydiscover optimize initial_program.py evaluator.py -c config.yaml -s evox
 language: python
-diff_based_generation: true
+# Full rewrites: in the Test 2 pilot, 6 of 20 diff attempts were unusable.
+diff_based_generation: false
 max_iterations: 100
 checkpoint_interval: 10
 max_solution_length: 20000
