@@ -12,13 +12,20 @@ llm:
     - name: "ollama/flint"
       weight: 1.0
   temperature: 0.7
-  max_tokens: 16384
+  # Flint thinks by default on Ollama's OpenAI-compatible endpoint; turn it off
+  # (Test 1: with thinking on, 7/10 replies ran out of tokens before any code).
+  reasoning_effort: "none"
+  # Ollama loads Flint with a 32768-token context: leave room for the prompt.
+  max_tokens: 24576
   timeout: 900
 
 search:
   type: "evox"
   # Run EvoX's strategy evolution on the same local model (otherwise gpt-5).
   share_llm: true
+  # Strategy switch after this many stagnant iterations (EvoX default: 10% of
+  # max_iterations). Pinned so short pilot runs behave like 100-iteration runs.
+  switch_interval: 10
   database:
     auto_generate_variation_operators: true
 

@@ -1,0 +1,1932 @@
+We need answer likely rewrite EvolvedProgramDatabase class. Need inspect context. We need craft improved program solution. Need understand task. We need produce complete new program solution and explain principles. We have current code. Need design better search algorithm. Must keep same inputs outputs. Need likely implement simple adaptive strategy.
+
+We need reason deeply about scoring and downstream problem. Current population 12 programs, best 0.8837. Search window iteration 13 of 20, run at least 10, cut if no improvement >0.0100. Score formula weird: ((best - initial)*(1+log(1+initial)))/sqrt(iterations). Search algorithm score declined 0.8300 -> 0.0012, changed downstream combined_score 0.8814 -> 0.8837 +0.0023.
+
+We need improve algorithm. Key requirements: add, sample. Must not modify existing metrics. Track progress in add. Parent/context selection adaptive.
+
+Current sample uses Pareto front if enabled, else random. Context selection weird: samples num_context+1, excludes parent, takes first num_context, can duplicates? rng.sample no duplicates, fine.
+
+Need design robust adaptive algorithm. Since exactly one program generated per iteration, population grows? add each iteration likely adds new program. Initial maybe? Population 12 at iteration? Need maybe 12 programs due previous runs. We need improve best.
+
+Potential strategies:
+- Maintain best program and history.
+- Select parent based on diversity and recent performance, not pure random/Pareto.
+- Context selection: include diverse programs, maybe top performers, worst performers, recent, different score ranges.
+- Use parent labels adaptively when stuck: maybe if no improvement over window, use DIVERGE_LABEL or REFINE_LABEL. But parent label must be "" default; can use labels when appropriate. sample returns parent_dict mapping label to one program; context dict labels to lists. Default parent label "". Context labels always "". If using DIVERGE/REFINE, parent label key should be that label? Probably yes. The instructions: parent labels MUST be empty string by default. Use DIVERGE_LABEL or REFINE_LABEL when appropriate. So parent_dict could be {self.DIVERGE_LABEL: parent}. Context maybe {} or {"" : [...]}? For targeted divergence/refinement optionally return empty {} context. Need likely return parent_dict {label: parent}, context_programs_dict maybe {label: []}? But context labels must always be "". Hmm if targeted parent label, context maybe {self.DIVERGE_LABEL: []}? That violates context labels? Better context_programs_dict = {"": []} or {}. But expected mapping label strings to lists; empty context okay. For normal parent use {"": parent}. Context maybe {"": [contexts]}.
+
+Need design.
+
+Let's parse constraints:
+- add(program, iteration=None, **kwargs) -> str
+- sample(num_context_programs=None, **kwargs) -> Tuple[Dict[str, EvolvedProgram], Dict[str, List[EvolvedProgram]]]
+- parent_dict: Dict[str, EvolvedProgram] mapping a label string to exactly one program to mutate.
+- context_programs_dict: Dict[str, List[EvolvedProgram]] mapping label strings to lists of past programs to provide as context.
+- Parent labels MUST be empty string "" by default. Context labels MUST ALWAYS be empty strings "". No exceptions.
+- ONLY WHEN using self.DIVERGE_LABEL or self.REFINE_LABEL, can optionally return empty {} context for targeted divergence or refinement on parent program.
+
+This is slightly contradictory: if parent label is DIVERGE, context label maybe ""? Probably context can be {"": []}. Parent key is label. Context keys always "". So for targeted parent, parent_dict {self.REFINE_LABEL: parent}, context_programs_dict {"": []}.
+
+Need not modify metrics. Can add metadata.
+
+Need track progress state in add, not sample, persists checkpoint. Use self fields initialized in __init__. Could include:
+self.initial_program = None
+self.best_program = None
+self.best_score = -inf
+self.recent_scores = []
+self.iteration = 0
+self.parent_history = {} maybe counts
+self.context_history = {}
+self.improvement_count etc.
+
+But careful ProgramDatabase may already have attributes? We can override __init__ and add safe defaults.
+
+Need add:
+- store program
+- update last iteration maybe.
+- update best based on metrics combined_score numeric.
+- append score to history maybe.
+- increment iteration? iteration param maybe passed. Could track self.last_iteration. For progress, use iteration or program.iteration_found? In add, iteration optional; program.iteration_found likely. We can set self.last_iteration = iteration if not None else program.iteration_found? Need safe.
+
+- initial program: if iteration == 0 or program.iteration_found == 0? Current uses iteration==0 or iteration_found==0. But if program found at iteration 0. Keep.
+- update best: compute combined_score. Need numeric validation. Could helper _safe_float. If best None or score > best_score, set best_program, best_score, best_iteration. Maybe if score within 0.01? no.
+
+- track score history: maybe deque max length 20. Store (iteration, program.id, score). Avoid modifying metrics.
+
+- maybe track parent usage counts? parent_id available. Could update self.parent_usage[parent_id] += 1 in add? But add doesn't know parent label? program.parent_id. Could track. Context? program.other_context_ids. But not necessary.
+
+- maybe track last N scores and whether improvement. For sample, use state.
+
+Need design sample:
+- candidates list.
+- If no candidates raise ValueError.
+- Determine current best and score distribution.
+- Select parent:
+  - Default should be "".
+  - Need adaptive. Could choose among diverse candidates: top performers, recent, worst, random.
+  - Population size ~12. Exactly one parent.
+  - We want not always same. Use deterministic-ish random with rng.
+  - Could use "exploit vs explore" based on stagnation.
+
+Given current best 0.8837, initial maybe 0.8814, improvement +0.0023. No improvement >0.0100 over 13 iterations. Need next maybe refine best or diverge.
+
+Potential algorithm:
+1. Compute valid scores for all candidates.
+2. Determine best score, median, worst.
+3. Determine if we have made progress recently. Track best scores history. If best score hasn't improved by meaningful threshold (e.g., 0.005 or 0.01) over last few iterations, mark stagnating.
+4. Parent selection:
+   - If stagnating:
+     - If best program has been selected/used too often? Use DIVERGE_LABEL to try new approach, maybe choose a diverse lower-score program or random good program not best.
+     - Or if promising candidate needs refinement, use REFINE_LABEL on best.
+   - General: choose parent from a diverse set:
+     - If we have a best program and recent improvement maybe refine best? But exactly one program per iteration; to improve, likely mutate best or near-best.
+     - However current top 4 tied at 0.8837, best repeated 4 times. Parent selection 27% reuse, maybe too much random. Could choose best for refinement.
+     - But if best has been overfavored, use diverge to explore new promising direction.
+   - Simpler: select parent based on score rank and diversity:
+     - Compute valid scores.
+     - Sort by score descending.
+     - If no stagnation or we want exploit: choose top candidate not recently used? Maybe best.
+     - If stagnation: choose a candidate from lower quartile/diverse to explore, or use DIVERGE_LABEL.
+     - If we have a recent improvement: choose best or second best for refinement.
+   - Need avoid deterministic same program. Use rng choice among selected pool.
+
+Maybe implement:
+- Get valid programs with numeric combined_score.
+- best = max.
+- recent scores: last up to 5 valid scores.
+- stagnation threshold: improvement needed to count meaningful = max(0.01, 1% relative? Actually instruction: Only count improvements as meaningful if they exceed 1% relative or 0.01 absolute. For score ~0.88, 1% relative = 0.0088, absolute 0.01. So meaningful improvement > max(0.01, 0.01*abs(best))? Since best <1, 0.01 absolute. Use 0.005 maybe for early detection? They say only count improvements meaningful if exceed 1% relative or 0.01 absolute. So threshold = max(0.01, 0.01 * abs(best_score)). For 0.88, 0.01. Use 0.005? Better use 0.005 for detecting stagnation? Maybe meaningful threshold = max(1e-6, min(0.01, 0.01*abs(best))). Actually "exceed 1% relative or 0.01 absolute" means improvement > max(0.01, 0.01*abs(score))? Since absolute 0.01 likely dominates. Use 0.005? Hmm.
+
+- Track best_history in add. If best_score improved by meaningful threshold since last meaningful improvement, mark active/exploiting. If not, stagnating.
+
+Parent selection options:
+- If stagnating:
+  - If best program's lineage/approach maybe overfit? Use DIVERGE_LABEL to encourage fundamentally different solution. Choose parent from population that is not best? Or choose best? Divergence means try something fundamentally different from parent, so parent could be best but LLM asked to diverge. That may be good.
+  - But to avoid always same, choose a diverse parent among candidates not recently used as parent, maybe from lower score or different approach.
+- If not stagnating:
+  - Choose best program for refinement, or top-ranked diverse set.
+
+Context selection:
+- Need provide complementary perspectives. Should not just random. Could include:
+  - best program(s) for exploitation
+  - a diverse lower-score program
+  - a recent program
+  - maybe worst program for avoiding regressions.
+- num_context_programs default 4. We can return up to num_context_programs contexts, excluding parent, no duplicates. Context labels always "".
+- Should avoid deterministic same contexts across iterations? Could use rng shuffle and sample. But if always include best, okay. "Avoid deterministic selections that would always pick same program across iterations." We can randomize among top candidates.
+
+Maybe design context:
+- Build context pool:
+  - Add best program if not parent.
+  - Add a few top-scoring programs (top 3) excluding parent, shuffled.
+  - Add a lower-scoring diverse program (e.g., worst or median) to avoid local optimum.
+  - Add a recent program (last added) if not parent.
+  - Add random other program to fill.
+- But with num_context_programs=4, return list of EvolvedProgram. Context dict key "" -> list.
+- If targeted label, return empty context.
+
+Need ensure context labels always "". Parent label default "". If using DIVERGE/REFINE, parent_dict = {label: parent}; context_programs_dict = {"": []} maybe. But if context key must be "", okay.
+
+Need maybe not use other_context_ids? The program passed to add may have other_context_ids from previous generation, but sample decides. We can ignore.
+
+Need implement class with __init__:
+```
+def __init__(self, name: str, config: DatabaseConfig):
+    super().__init__(name, config)
+    self.initial_program = None
+    self.best_program = None
+    self.best_score = float("-inf")
+    self.best_iteration = None
+    self.score_history = []
+    self.last_iteration = 0
+    self._parent_counts = {}
+    self._context_counts = {}
+    self._last_sampled_parent_id = None
+    self._last_sampled_context_ids = ()
+```
+Need maybe config attributes? ProgramDatabase may have rng. Use self.rng.
+
+Need helper methods:
+```
+def _safe_float(self, value):
+    if isinstance(value, (int, float)) and not isinstance(value, bool):
+        return float(value)
+    return float("-inf")
+```
+Maybe bool is int but exclude? Not necessary but safe.
+
+```
+def _combined_score(self, program):
+    metrics = program.metrics or {}
+    if not isinstance(metrics, dict): return -inf
+    return self._safe_float(metrics.get("combined_score"))
+```
+
+```
+def _record_score(self, program, iteration=None):
+    score = self._combined_score(program)
+    iter_val = iteration if iteration is not None else getattr(program, "iteration_found", None)
+    try: iter_val = int(iter_val) if iter_val is not None else self.last_iteration
+    except: ...
+    self.score_history.append((iter_val, program.id, score))
+    # keep last 50
+```
+Need not modify metrics.
+
+add:
+```
+def add(self, program, iteration=None, **kwargs):
+    if iteration == 0 or getattr(program, "iteration_found", None) == 0:
+        self.initial_program = program
+    self.programs[program.id] = program
+    iter_val = iteration if iteration is not None else getattr(program, "iteration_found", None)
+    if iter_val is not None:
+        try: self.last_iteration = max(self.last_iteration, int(iter_val))
+        except: pass
+    self._record_score(program, iteration)
+    score = self._combined_score(program)
+    if self.best_program is None or score > self.best_score:
+        self.best_score = score
+        self.best_program = program
+        self.best_iteration = ...
+    # parent usage
+    parent_id = getattr(program, "parent_id", None)
+    if parent_id:
+        self._parent_counts[parent_id] = ...
+    context_ids = getattr(program, "other_context_ids", []) or []
+    ...
+    if self.config.db_path: self._save_program(program)
+    self._update_best_program(program)  # Should we call? Current does. It may update best? Probably okay? But we already did. Maybe don't call? ProgramDatabase._update_best_program may use metrics. Could call to preserve behavior. But we can call after updating? It might overwrite? Let's inspect likely base class? Not available. Current code calls self._update_best_program(program). We can keep to avoid breaking. But we need track best ourselves. Maybe call at end. However _update_best_program might use config etc. Keep.
+    logger.debug...
+    return program.id
+```
+Need be careful not to overwrite metrics. Fine.
+
+Should we update best only if score > best_score. If best_score -inf, set.
+
+Track stagnation:
+```
+self._last_meaningful_improvement = -inf
+self._last_improvement_iteration = None
+```
+In add after updating best:
+```
+current_score = self._combined_score(program)
+if self.best_program is not None and self.best_score > float("-inf"):
+    improvement = current_score - self.best_score? Actually best_score is best before update? Let's do before update.
+```
+Simpler:
+```
+score = self._combined_score(program)
+previous_best = self.best_score
+if self.best_program is None or score > self.best_score:
+    improvement = score - (self.best_score if self.best_program is not None else 0.0)
+    if improvement > self._meaningful_threshold(self.best_score?):
+         self._last_meaningful_improvement = self.best_score? 
+```
+Need define meaningful threshold based on current best. Since best changes, threshold = max(0.01, 0.01 * abs(best_score))? For score ~0.88, 0.01. If improvement > threshold, mark progress. But if best_score is -inf, no.
+```
+if self.best_program is not None and score > self.best_score:
+    improvement = score - self.best_score
+    threshold = max(0.01, 0.01 * abs(self.best_score)) if self.best_score > 0 else 0.01
+    if improvement > threshold:
+        self._last_meaningful_improvement = score
+        self._meaningful_improvement_count += 1
+    self.best_score = score
+    self.best_program = program
+```
+But if score is not > best, no improvement. If best_score initial maybe 0.8814, next 0.8837 improvement 0.0023 <0.01, not meaningful. Good.
+
+However if best_score = -inf, set.
+
+Maybe store `self.progress_start_best = self.best_score`? Not needed.
+
+For sample stagnation:
+```
+def _is_stagnant(self, iterations_since_improvement=5):
+    if self.best_program is None: return False
+    # if last meaningful improvement was long ago or none
+    if self._last_meaningful_improvement is None:
+        return True
+    # compare current best to last meaningful improvement
+    if self.best_score > self._last_meaningful_improvement + 1e-9:
+        # recent meaningful improvement
+        return False
+    # if no meaningful improvement for > maybe 3 iterations
+    last_iter = self._last_improvement_iteration or 0
+    return (self.last_iteration or 0) - last_iter >= 3
+```
+But if best improved meaningfully, reset. If not, stagnant.
+
+Need maybe not rely on last_iteration if None.
+
+Parent selection:
+- We want adaptive. Could use stagnation flag.
+- If stagnant:
+  - Use DIVERGE_LABEL? Or maybe choose diverse parent and use DIVERGE_LABEL to try new approach.
+  - The instruction: Use DIVERGE_LABEL or REFINE_LABEL when progress is stagnating -- consider why. So if stagnant, likely use DIVERGE_LABEL. But maybe if we have a promising candidate that needs refinement, use REFINE_LABEL. Since current stalled, diverge might be appropriate.
+  - Parent for divergence: choose a program that is not the best? Or best? "try something fundamentally different" from parent. If parent is best, LLM diverges from best. Could be good. But to avoid same best, maybe choose a diverse lower-score program? Divergence from a lower-score may not help. Better choose best or high-scoring diverse program. But current top 4 tied, maybe all same approach. Could choose one of top scorers. To try new direction, maybe choose a program with lower score but different approach? We don't know. Could choose randomly among top half excluding recently used parent.
+- If not stagnant:
+  - Choose best program for refinement, maybe with REFINE_LABEL? But default parent label should be "" unless appropriate. If we just improved, maybe refine best. But label should be REFINE_LABEL if promising candidate needs refinement. However default should be empty. The instruction: Default should be empty string for parent label - let smart parent/context selection do the work. Use REFINE_LABEL when progress stagnating? Actually "Use DIVERGE_LABEL or REFINE_LABEL when progress is stagnating -- consider why: Fundamentally limited approaches may need a new direction. A promising candidate solution may need refinement to reach its potential. A new idea often needs a few iterations of refinement to work." So if stagnating, could use DIVERGE. If recent improvement, maybe REFINE. But default empty.
+
+Maybe simpler:
+- Parent selection:
+  - Compute valid candidates.
+  - If stagnant and no recent meaningful improvement: choose a diverse parent from candidates that are not the current best? Or choose best? Use DIVERGE_LABEL.
+  - Else: choose from top performers (best few) for refinement, maybe best.
+- But to avoid deterministic same, use rng.
+
+Let's consider downstream bin-packing. Best score 0.8837, initial 0.8814, improvement 0.0023. Need >0.0100 to avoid cut. Next iteration should probably try to improve best. Since exactly one program per iteration, likely mutate best or near-best. Current algorithm random parent, context. Maybe better to exploit best. But if top 4 tied, maybe choose one. Context should include diverse approaches to avoid overfitting.
+
+Maybe design sample:
+- Get valid programs.
+- Determine best, second best, worst.
+- Determine stagnation.
+- Parent pool:
+  - If stagnant:
+    - Use DIVERGE_LABEL.
+    - Parent = choose a program from top maybe random among top 3 excluding last parent, or from a "diversity pool" of lower score. To try new direction, maybe choose from candidates not in last few? Could use rng.
+  - Else:
+    - Parent = best program (or among top 2) for refinement. But default parent label ""? If we use best for refinement, maybe label should be REFINE_LABEL? The instruction: Default should be empty string for parent label - let smart parent/context selection do the work. Use REFINE_LABEL when appropriate. If we decide to refine best, we can use REFINE_LABEL. But maybe to keep default, use "" and context includes best? Hmm parent label indicates whether LLM should diverge/refine. If we select best to mutate, likely should use REFINE_LABEL. But the instruction says default should be empty string - let smart parent/context selection do the work. Use REFINE_LABEL when progress is stagnating? Actually "Use DIVERGE_LABEL or REFINE_LABEL when progress is stagnating -- consider why: Fundamentally limited approaches may need a new direction. A promising candidate solution may need refinement to reach its potential. A new idea often needs a few iterations of refinement to work." So if we have a promising candidate (best) that hasn't reached potential, use REFINE_LABEL. If stuck due to fundamental limit, use DIVERGE_LABEL.
+
+Given current best 0.8837 and no improvement >0.01, maybe best is promising but not refined? Or stuck. Could use REFINE_LABEL on best to push further. But if top 4 tied, maybe all same. Divergence might be needed.
+
+Maybe implement adaptive:
+- If last meaningful improvement was > 3 iterations ago or none: stagnant -> use DIVERGE_LABEL, choose a parent from a diverse set (maybe not the best? or best?).
+- Else: use REFINE_LABEL on best (or top-ranked) to refine recent progress.
+- But parent label must be "" by default; using labels when appropriate is allowed.
+
+Context selection:
+- If parent label is DIVERGE or REFINE, optionally return empty context. For DIVERGE, maybe empty context to let LLM think fresh. For REFINE, maybe include best and some context? The instruction: "ONLY WHEN using self.DIVERGE_LABEL or self.REFINE_LABEL, you can optionally return empty {} context for targeted divergence or refinement on the parent program." So for targeted, can return empty context. That might simplify. But maybe for refinement, context could help. To be safe, for targeted labels return empty context? The instruction says can optionally return empty {} context. Returning empty dict might be acceptable? context_programs_dict should map labels to lists; if empty, no context. But maybe expected key? Could return {"": []}. However "optionally return empty {} context" suggests context_programs_dict = {}. But to satisfy mapping, maybe return {"": []}. Hmm.
+
+For normal parent label "", context should be list of programs. Context labels always "".
+
+Let's design sample to return:
+- Normal: parent_dict = {"": parent}; context_programs_dict = {"": context_list}
+- Targeted diverge/refine: parent_dict = {label: parent}; context_programs_dict = {"": []} or {}. To be safe with type, return {"": []}.
+
+But if parent label is not empty, context key should still be ""? The rule: Context labels MUST ALWAYS be empty strings "". So yes context_programs_dict = {"": []}.
+
+Need maybe if num_context_programs is None or 0, context empty.
+
+Now, how to choose parent/context intelligently.
+
+Let's outline possible implementation:
+
+```
+class EvolvedProgramDatabase(ProgramDatabase):
+    def __init__(...):
+        super().__init__(...)
+        self.initial_program = None
+        self.best_program = None
+        self.best_score = float("-inf")
+        self.best_iteration = None
+        self.score_history = []
+        self.last_iteration = 0
+        self._last_meaningful_improvement = None
+        self._last_improvement_iteration = None
+        self._parent_counts = {}
+        self._context_counts = {}
+        self._last_parent_id = None
+        self._last_context_ids = ()
+
+    def _safe_float(self, value):
+        try:
+            if isinstance(value, bool):
+                return float("-inf")
+            if isinstance(value, (int, float)):
+                return float(value)
+        except:
+            pass
+        return float("-inf")
+
+    def _score(self, program):
+        metrics = getattr(program, "metrics", None)
+        if not isinstance(metrics, dict):
+            return float("-inf")
+        return self._safe_float(metrics.get("combined_score"))
+
+    def _record_score(self, program, iteration=None):
+        score = self._score(program)
+        iter_val = iteration if iteration is not None else getattr(program, "iteration_found", None)
+        if iter_val is None:
+            iter_val = self.last_iteration
+        try:
+            iter_val = int(iter_val)
+        except:
+            iter_val = self.last_iteration
+        self.score_history.append((iter_val, program.id, score))
+        if len(self.score_history) > 50:
+            self.score_history = self.score_history[-50:]
+
+    def _meaningful_improvement(self, current_best):
+        if self.best_program is None or self.best_score == float("-inf"):
+            return False
+        threshold = max(0.01, 0.01 * abs(self.best_score)) if self.best_score > 0 else 0.01
+        return (self.best_score - self._last_meaningful_improvement?) ...
+```
+
+Maybe simpler: in add, after updating best, set `self._last_improvement_iteration = iteration` if improvement > threshold. Store `self._last_meaningful_best_score = best_score`. Then sample can check if current best is close to last meaningful best.
+
+Let's define:
+- `self.last_meaningful_best_score: Optional[float] = None`
+- `self.last_meaningful_improvement_iteration: Optional[int] = None`
+
+In add:
+```
+score = self._score(program)
+previous_best = self.best_score
+improved = False
+if self.best_program is None or score > self.best_score:
+    improvement = score - (self.best_score if self.best_program is not None else 0.0)
+    if self.best_program is not None and improvement > self._meaningful_threshold(self.best_score):
+        self.last_meaningful_best_score = score
+        self.last_meaningful_improvement_iteration = iter_val
+    self.best_score = score
+    self.best_program = program
+    self.best_iteration = iter_val
+```
+But if best_program None, set best_score = score, no meaningful.
+
+`_meaningful_threshold(best_score)`:
+```
+if best_score is None or best_score == float("-inf"): return 0.01
+return max(0.01, 0.01 * abs(best_score))
+```
+Since best_score ~0.88, threshold 0.01.
+
+Then stagnant if:
+```
+def _is_stagnant(self):
+    if self.best_program is None: return False
+    if self.last_meaningful_best_score is not None and self.best_score > self.last_meaningful_best_score + 1e-9:
+        return False
+    if self.last_meaningful_improvement_iteration is None:
+        return True
+    last_iter = self.last_meaningful_improvement_iteration or 0
+    return (self.last_iteration or 0) - last_iter >= 2
+```
+Maybe if no meaningful improvement ever, stagnant. If best improved meaningfully recently, not stagnant.
+
+But note current best 0.8837, initial 0.8814, improvement 0.0023 <0.01, so last_meaningful_best_score might be initial? Actually no meaningful improvement, so last_meaningful_best_score maybe None? If we only set on meaningful, then stagnant. Good.
+
+Parent selection:
+- Get valid candidates with score > -inf.
+- If no valid, fallback random.
+- Sort by score descending maybe.
+- Determine pool:
+  - If stagnant:
+    - Use DIVERGE_LABEL.
+    - Choose parent from candidates that are not the best? Or from top? Let's think. If no meaningful improvement, we want explore. Could choose a parent that represents a different approach. Since all top maybe same, maybe choose from lower half? But divergence from lower score may not be useful. Better choose from top scorers but not the absolute best? Or choose random among top 3. To try new direction, ask LLM to diverge from a good but not best solution. Could choose second best. If top 4 tied, choose one.
+    - Avoid always same: use rng.sample or rng.choice from top N excluding last parent. Maybe include worst? No.
+  - Else:
+    - Use REFINE_LABEL? Or default "". If not stagnant, we have recent meaningful improvement, so refine best. Parent = best. Label = REFINE_LABEL? But maybe default. Since we want improve, likely refine. Use REFINE_LABEL.
+- But if not stagnant, maybe just use best with label REFINE_LABEL. Context empty? Or include context. For refinement, maybe include best and some context? The instruction says can optionally return empty context for targeted refinement. To keep simple, return empty context for targeted labels.
+
+Wait, current algorithm had no meaningful improvement, so stagnant. Next iteration should diverge. But maybe we should not always diverge; maybe refine if best just needs push. The scoring says no improvement exceeded 0.0100 over 13 iterations, stalled. So diverge seems appropriate.
+
+Let's design parent selection more adaptive:
+- Compute valid candidates.
+- Compute best, second best, worst.
+- Determine if we have a "promising" candidate that hasn't been refined enough. Maybe if best score is within 0.02 of initial? Not sure.
+
+Maybe use a strategy:
+- If stagnant:
+  - parent_label = self.DIVERGE_LABEL
+  - parent_pool = candidates with score >= median? Or top 3? To try new direction, choose a parent from top quartile but not the best? Or choose from all candidates excluding last parent and excluding best? Hmm.
+
+Let's read instructions: "Use DIVERGE_LABEL or REFINE_LABEL when progress is stagnating -- consider why: Fundamentally limited approaches may need a new direction. A promising candidate solution may need refinement to reach its potential. A new idea often needs a few iterations of refinement to work." So when stagnating, first consider why. If best has been refined many times? We can track parent usage. If best parent used a lot, diverge. If best not used, refine.
+
+Track `parent_counts` in add. If best program's parent_id has high count, maybe best approach is over-refined? Or if best itself was created from a parent with high usage, maybe stuck. Could use diverge.
+
+Simpler: If stagnant, choose parent from a diverse set of candidates that have not been used as parent recently, and use DIVERGE_LABEL. This avoids overusing best.
+
+Context selection:
+- If targeted label, return empty context.
+- If normal, choose context programs:
+  - Exclude parent.
+  - Include best if not parent.
+  - Include a random lower-scoring program for diversity.
+  - Include a recent program.
+  - Fill to num_context_programs.
+- But if num_context_programs is None or 0, empty.
+
+Need avoid deterministic same context. Use rng.
+
+Let's implement helper to get valid candidates:
+```
+def _valid_programs(self):
+    valid = []
+    for p in self.programs.values():
+        if self._score(p) > float("-inf"):
+            valid.append(p)
+    return valid
+```
+
+Parent selection code:
+```
+candidates = self._valid_programs()
+if not candidates: raise ValueError
+scores = {p.id: self._score(p) for p in candidates}
+best = max(candidates, key=lambda p: self._score(p))
+stagnant = self._is_stagnant()
+
+if stagnant:
+    parent_label = self.DIVERGE_LABEL
+    # choose parent from top scorers not equal to last parent, maybe top 3
+    top = sorted(candidates, key=lambda p: self._score(p), reverse=True)[:3]
+    pool = [p for p in top if p.id != self._last_parent_id] or top
+    parent = self.rng.choice(pool)
+else:
+    parent_label = self.REFINE_LABEL
+    parent = best
+    # maybe if best was used as parent before? but okay
+```
+But if not stagnant, using REFINE_LABEL might be okay. If we want default parent label empty, maybe set parent_label = "" and parent = best? But then LLM doesn't know to refine. The label is a signal. Since we want refine, use REFINE_LABEL.
+
+However the instruction: "Parent labels MUST be empty string "" by default. Use DIVERGE_LABEL or REFINE_LABEL when population signals warrant it." So using REFINE when not stagnant is warranted if we are refining. But maybe we should only use labels when stagnating. The current state is stagnating, so DIVERGE is warranted. Next iterations maybe if improved, refine.
+
+Let's maybe implement:
+- If stagnant: parent_label = self.DIVERGE_LABEL, parent = diverse top candidate.
+- Else: parent_label = self.REFINE_LABEL, parent = best (or top candidate).
+This is adaptive.
+
+But we need avoid always picking same parent. Track `_last_parent_id`. For diverge, choose from top pool excluding last parent; if all same, okay.
+
+Context:
+- If parent_label in (self.DIVERGE_LABEL, self.REFINE_LABEL):
+    context = []
+    # maybe for refine include best? But instruction allows empty. Let's return empty for targeted to keep simple.
+    context_programs_dict = {"": context}
+- Else:
+    context = self._select_context(parent, num_context_programs)
+    context_programs_dict = {"": context}
+
+But if parent_label is "" (normal), context selection. If we use REFINE/DIVERGE, context empty. Is that okay? The instruction says can optionally return empty {} context for targeted divergence or refinement. Yes.
+
+However, maybe for refinement, context could help. But to keep simple and follow instruction, empty context for targeted.
+
+But the task asks "which programs to sample (if any) as context for the next program generation". For targeted, empty is allowed.
+
+Let's think about scoring: The search algorithm score depends on best score over iterations. To improve, we need actual downstream improvement. The algorithm's choices should lead to better programs. Since we can't run downstream here, we design plausible.
+
+Maybe we should not overcomplicate. The final answer should be the complete new program solution (the code block) and explanation. We need provide code that can be dropped into Evolve-BLOCK. It must maintain same inputs/outputs.
+
+Let's ensure code compiles. Need imports? The original includes imports. We should preserve. We can add typing. The final code should include full class.
+
+Let's draft code:
+
+```python
+# EVOLVE-BLOCK-START
+import logging
+from dataclasses import dataclass
+from typing import Dict, List, Optional, Tuple
+
+from skydiscover.optimize.config import DatabaseConfig
+from skydiscover.optimize.search.base_database import Program, ProgramDatabase
+
+logger = logging.getLogger(__name__)
+
+
+@dataclass
+class EvolvedProgram(Program):
+    """Program for the evolved database."""
+
+
+class EvolvedProgramDatabase(ProgramDatabase):
+    """Adaptive search database that balances exploration and exploitation."""
+
+    def __init__(self, name: str, config: DatabaseConfig):
+        super().__init__(name, config)
+        self.initial_program = None
+        self.best_program = None
+        self.best_score = float("-inf")
+        self.best_iteration: Optional[int] = None
+        self.score_history: List[Tuple[int, str, float]] = []
+        self.last_iteration: int = 0
+        self.last_meaningful_best_score: Optional[float] = None
+        self.last_meaningful_improvement_iteration: Optional[int] = None
+        self._parent_counts: Dict[str, int] = {}
+        self._context_counts: Dict[str, int] = {}
+        self._last_parent_id: Optional[str] = None
+        self._last_context_ids: Tuple[str, ...] = ()
+
+    def _safe_float(self, value: Any) -> float:
+        try:
+            if isinstance(value, bool):
+                return float("-inf")
+            if isinstance(value, (int, float)):
+                return float(value)
+        except Exception:
+            return float("-inf")
+        return float("-inf")
+
+    def _score(self, program: EvolvedProgram) -> float:
+        metrics = getattr(program, "metrics", None)
+        if not isinstance(metrics, dict):
+            return float("-inf")
+        return self._safe_float(metrics.get("combined_score"))
+
+    def _meaningful_threshold(self, best_score: float) -> float:
+        if best_score is None or best_score == float("-inf"):
+            return 0.01
+        return max(0.01, 0.01 * abs(best_score))
+
+    def _record_score(self, program: EvolvedProgram, iteration: Optional[int]) -> None:
+        score = self._score(program)
+        iter_val = iteration if iteration is not None else getattr(program, "iteration_found", None)
+        if iter_val is None:
+            iter_val = self.last_iteration
+        try:
+            iter_val = int(iter_val)
+        except Exception:
+            iter_val = self.last_iteration
+        self.score_history.append((iter_val, program.id, score))
+        if len(self.score_history) > 50:
+            self.score_history = self.score_history[-50:]
+
+    def _is_stagnant(self) -> bool:
+        if self.best_program is None or self.best_score == float("-inf"):
+            return False
+        if self.last_meaningful_best_score is not None:
+            if self.best_score > self.last_meaningful_best_score + 1e-9:
+                return False
+        if self.last_meaningful_improvement_iteration is None:
+            return True
+        last_iter = self.last_meaningful_improvement_iteration or 0
+        return (self.last_iteration or 0) - last_iter >= 2
+
+    def add(self, program: EvolvedProgram, iteration: Optional[int] = None, **kwargs: Any) -> str:
+        if iteration == 0 or getattr(program, "iteration_found", None) == 0:
+            self.initial_program = program
+
+        self.programs[program.id] = program
+
+        iter_val = iteration if iteration is not None else getattr(program, "iteration_found", None)
+        if iter_val is not None:
+            try:
+                self.last_iteration = max(self.last_iteration, int(iter_val))
+            except Exception:
+                pass
+
+        self._record_score(program, iteration)
+
+        score = self._score(program)
+        improved = False
+        if self.best_program is None or score > self.best_score:
+            previous_best = self.best_score if self.best_program is not None else 0.0
+            improvement = score - previous_best
+            threshold = self._meaningful_threshold(self.best_score) if self.best_program is not None else 0.01
+            if self.best_program is not None and improvement > threshold:
+                self.last_meaningful_best_score = score
+                self.last_meaningful_improvement_iteration = iter_val if iter_val is not None else self.last_iteration
+            self.best_score = score
+            self.best_program = program
+            self.best_iteration = iter_val if iter_val is not None else self.last_iteration
+            improved = True
+
+        parent_id = getattr(program, "parent_id", None)
+        if parent_id:
+            self._parent_counts[parent_id] = self._parent_counts.get(parent_id, 0) + 1
+        context_ids = getattr(program, "other_context_ids", None) or []
+        if context_ids:
+            for cid in context_ids:
+                self._context_counts[cid] = self._context_counts.get(cid, 0) + 1
+
+        if self.config.db_path:
+            self._save_program(program)
+
+        self._update_best_program(program)
+
+        logger.debug(f"Added program {program.id} to the evolve database")
+        return program.id
+
+    def _select_context(self, parent: EvolvedProgram, num_context_programs: Optional[int]) -> List[EvolvedProgram]:
+        if not num_context_programs:
+            return []
+        candidates = [p for p in self.programs.values() if p.id != parent.id and self._score(p) > float("-inf")]
+        if not candidates:
+            return []
+        context: List[EvolvedProgram] = []
+        seen = {parent.id}
+        # Add best non-parent context.
+        best = max(candidates, key=lambda p: self._score(p))
+        if best.id not in seen:
+            context.append(best)
+            seen.add(best.id)
+        # Add a few top scorers for complementary views.
+        top = sorted(candidates, key=lambda p: self._score(p), reverse=True)[: max(2, min(3, num_context_programs))]
+        for p in top:
+            if p.id in seen:
+                continue
+            context.append(p)
+            seen.add(p.id)
+            if len(context) >= num_context_programs:
+                break
+        # Add a recent context if available.
+        if len(context) < (num_context_programs or 0):
+            recent = sorted(self.score_history, key=lambda x: x[0])[-1][1] if self.score_history else None
+            if recent:
+                p = self.programs.get(recent)
+                if p and p.id not in seen and p.id != parent.id:
+                    context.append(p)
+                    seen.add(p.id)
+        # Fill with random diverse contexts.
+        if len(context) < (num_context_programs or 0):
+            pool = [p for p in candidates if p.id not in seen]
+            if pool:
+                take = min(len(pool), (num_context_programs or 0) - len(context))
+                chosen = self.rng.sample(pool, take)
+                context.extend(chosen)
+        return context[: (num_context_programs or 0)]
+
+    def sample(self, num_context_programs: Optional[int] = 4, **kwargs) -> Tuple[Dict[str, EvolvedProgram], Dict[str, List[EvolvedProgram]]]:
+        candidates = [p for p in self.programs.values() if self._score(p) > float("-inf")]
+        if not candidates:
+            raise ValueError("No candidates available for sampling")
+
+        best = max(candidates, key=lambda p: self._score(p))
+        stagnant = self._is_stagnant()
+
+        if stagnant:
+            parent_label = self.DIVERGE_LABEL
+            top = sorted(candidates, key=lambda p: self._score(p), reverse=True)[:3]
+            pool = [p for p in top if p.id != self._last_parent_id] or top
+            parent = self.rng.choice(pool)
+        else:
+            parent_label = self.REFINE_LABEL
+            parent = best
+
+        self._last_parent_id = parent.id
+
+        if parent_label in (self.DIVERGE_LABEL, self.REFINE_LABEL):
+            context: List[EvolvedProgram] = []
+        else:
+            context = self._select_context(parent, num_context_programs)
+
+        parent_dict: Dict[str, EvolvedProgram] = {parent_label: parent}
+        context_programs_dict: Dict[str, List[EvolvedProgram]] = {"": context}
+        self._last_context_ids = tuple(p.id for p in context)
+
+        return parent_dict, context_programs_dict
+```
+
+Wait: For targeted labels, context_programs_dict key should be "" and value empty list. That's okay. But parent_dict key is label, e.g., DIVERGE_LABEL. Is that acceptable? The instruction: Parent labels MUST be empty string "" by default. Use DIVERGE_LABEL or REFINE_LABEL when appropriate. So yes.
+
+But context labels must always be "". So context_programs_dict = {"": context}. Good.
+
+However, if parent_label is not empty, context empty. Good.
+
+Potential issue: `_is_stagnant` uses `self.last_meaningful_best_score` and `self.last_meaningful_improvement_iteration`. In add, when improved, we set last_meaningful_best_score = score and iteration. But if improvement is not meaningful, we don't set, so stagnant remains true. Good.
+
+But initial state: best_program None, so _is_stagnant returns False. After first add, best_program set, last_meaningful_best_score None, last_meaningful_improvement_iteration None, so _is_stagnant returns True. That means after first program, it will diverge. Is that okay? Maybe initial should not be considered stagnant. Could initialize last_meaningful_improvement_iteration = 0? Or set a flag. Better: if best_program is None, not stagnant. After first add, best_program not None, last_meaningful_best_score None, last_meaningful_improvement_iteration None -> stagnant True. That might cause immediate divergence, maybe okay? But initial program should be refined? Hmm.
+
+We can set in __init__: `self.last_meaningful_improvement_iteration = 0` and `self.last_meaningful_best_score = None`? Then _is_stagnant: if last_meaningful_best_score is None, return True. Not good.
+
+Better: add a flag `self._initialized = False` or set `self.last_meaningful_improvement_iteration = None` and in _is_stagnant:
+```
+if self.best_program is None: return False
+if self.last_meaningful_best_score is not None and self.best_score > self.last_meaningful_best_score + 1e-9: return False
+if self.last_meaningful_improvement_iteration is None: return False  # no stagnation yet
+...
+```
+But if no meaningful improvement ever, we want stagnant. So need distinguish initial. Could set `self._has_observed_improvement = False` and `self._last_meaningful_improvement_iteration = None`. In _is_stagnant:
+```
+if self.best_program is None: return False
+if self._has_observed_improvement:
+    if self.best_score > self.last_meaningful_best_score + 1e-9: return False
+    last_iter = self.last_meaningful_improvement_iteration or 0
+    return (self.last_iteration or 0) - last_iter >= 2
+return True  # no meaningful improvement yet -> stagnant
+```
+But initial best may not have improved; should we consider stagnant? Probably yes after some iterations. For first few, maybe not. Could use iteration count. Simpler: if `self.last_iteration < 3` return False? Not necessary.
+
+Maybe set `self.last_meaningful_improvement_iteration = None` and in _is_stagnant:
+```
+if self.best_program is None: return False
+if self.last_meaningful_improvement_iteration is None:
+    # No meaningful improvement yet; consider stagnant after we have at least one candidate.
+    return len(self.programs) > 1 or self.last_iteration > 0
+```
+Hmm.
+
+Better to track `self._meaningful_improvement_count = 0`. In add, when meaningful improvement, increment and set last. In _is_stagnant:
+```
+if self.best_program is None: return False
+if self._meaningful_improvement_count > 0:
+    if self.best_score > self.last_meaningful_best_score + 1e-9: return False
+    last_iter = self.last_meaningful_improvement_iteration or 0
+    return (self.last_iteration or 0) - last_iter >= 2
+return True
+```
+But initial no meaningful improvement -> stagnant True. Maybe okay? The first iteration would diverge, not refine. But maybe initial should be refined. To avoid, set `_meaningful_improvement_count = -1`? No.
+
+Let's just set in __init__: `self._meaningful_improvement_count = 0` and `self.last_meaningful_best_score = None`. In add, when a meaningful improvement occurs, increment. In _is_stagnant:
+```
+if self.best_program is None: return False
+if self._meaningful_improvement_count == 0:
+    # Before any meaningful improvement, we are in exploration mode.
+    return True
+if self.best_score > self.last_meaningful_best_score + 1e-9:
+    return False
+last_iter = self.last_meaningful_improvement_iteration or 0
+return (self.last_iteration or 0) - last_iter >= 2
+```
+This means before first meaningful improvement, always diverge. That might be okay because current state has no meaningful improvement. But initial iterations might want refine. However the task says start at iteration 13, so already no meaningful improvement. For general, maybe okay.
+
+Alternatively, set a baseline best score at add of initial program and consider stagnation if no improvement over last 3 iterations. We can just use score history.
+
+Let's design _is_stagnant based on score history:
+```
+def _is_stagnant(self) -> bool:
+    if self.best_program is None:
+        return False
+    # Consider stagnant if best has not improved meaningfully in last 3 iterations.
+    if len(self.score_history) < 3:
+        return False
+    recent = [s for _, _, s in self.score_history[-3:] if s > float("-inf")]
+    if len(recent) < 2:
+        return False
+    best_recent = max(recent)
+    # find best score before recent window?
+```
+Too complex.
+
+Simpler: track last meaningful improvement. Before first meaningful, stagnant = True. Given current state, that's fine. The algorithm will diverge. After a meaningful improvement, not stagnant, refine. Good.
+
+Let's update add to set `_meaningful_improvement_count`:
+```
+self._meaningful_improvement_count = 0
+...
+if self.best_program is None or score > self.best_score:
+    ...
+    if self.best_program is not None and improvement > threshold:
+        self._meaningful_improvement_count += 1
+        self.last_meaningful_best_score = score
+        self.last_meaningful_improvement_iteration = ...
+    self.best_score = score
+    self.best_program = program
+```
+But if best_program is None, improvement computed with previous_best=0.0, threshold 0.01, improvement=score>0.01, so it might increment? We should only increment if self.best_program is not None and improvement > threshold. Let's code carefully.
+
+```
+score = self._score(program)
+improved = False
+if self.best_program is None or score > self.best_score:
+    previous_best = self.best_score if self.best_program is not None else float("-inf")
+    improvement = score - previous_best
+    if self.best_program is not None and improvement > self._meaningful_threshold(self.best_score):
+        self._meaningful_improvement_count += 1
+        self.last_meaningful_best_score = score
+        self.last_meaningful_improvement_iteration = iter_val if iter_val is not None else self.last_iteration
+    self.best_score = score
+    self.best_program = program
+    self.best_iteration = ...
+    improved = True
+```
+If best_program None, previous_best=-inf, improvement=score, but condition false, so no increment.
+
+Then _is_stagnant:
+```
+if self.best_program is None: return False
+if self._meaningful_improvement_count == 0:
+    return True
+if self.best_score > self.last_meaningful_best_score + 1e-9:
+    return False
+last_iter = self.last_meaningful_improvement_iteration or 0
+return (self.last_iteration or 0) - last_iter >= 2
+```
+This means before first meaningful, stagnant. After first meaningful, if best improves beyond last meaningful, not stagnant; else stagnant if last meaningful > 2 iterations ago.
+
+Now, parent selection:
+- If stagnant: DIVERGE, parent from top 3 excluding last parent.
+- Else: REFINE, parent = best.
+
+But if not stagnant, we use REFINE_LABEL. Context empty. That might be fine.
+
+Context selection for normal (if not stagnant? we don't use normal because we always use label). Actually we always set parent_label either DIVERGE or REFINE. So context always empty. Is that okay? The task expects context selection. But we can still have context selection for normal. Maybe better: if not stagnant, use REFINE_LABEL and context maybe include best? But instruction says can optionally return empty context for targeted. To satisfy context selection, maybe for REFINE we can include context. But to keep simple, maybe use normal parent label "" when not stagnating and select context. Hmm.
+
+Let's reconsider: The algorithm should decide parent and context. The current code used Pareto front. We want improved. Maybe we should not always use labels. We can use default parent label "" and select parent/context intelligently. Use labels only when stagnating. That might better satisfy instructions.
+
+Design:
+- If stagnant:
+  - parent_label = self.DIVERGE_LABEL
+  - parent = diverse top candidate
+  - context = [] (targeted)
+- Else:
+  - parent_label = ""
+  - parent = best (or top candidate) for refinement? But if parent label is "", LLM doesn't know to refine. However parent selection itself can indicate best. Maybe context includes best. But to refine, label should be REFINE. The instruction: "Default should be empty string "" for parent label - let smart parent/context selection do the work. Use DIVERGE_LABEL or REFINE_LABEL when population signals warrant it." So if we want to refine, we can use REFINE. If we just select best, maybe use REFINE.
+
+Maybe:
+- If stagnant: diverge.
+- Else: refine (use REFINE_LABEL) because we have recent meaningful progress and want to push it.
+This is a reasonable adaptive strategy.
+
+Context: For refine, maybe include best and some diverse contexts? But targeted refinement can have empty context. The instruction allows. To keep simple, empty context for targeted. But then context selection is only used when not stagnating? No, if not stagnating we use REFINE, so context empty. That means context selection never used. That might be seen as not implementing context. Better to use context even for refinement? The task says sample decides which past programs to provide as context. We should implement context selection. So let's use context selection for normal parent label "" and targeted maybe empty. But we can still use labels.
+
+Maybe set:
+- If stagnant: parent_label = self.DIVERGE_LABEL, parent = diverse, context = [].
+- Else: parent_label = "", parent = best, context = self._select_context(parent, num_context_programs).
+But if parent label is "", LLM might not refine. However parent is best, context includes best, so it might. But to signal refinement, maybe use REFINE. The instruction says use REFINE when appropriate. Since not stagnating, we have meaningful progress, so refinement is appropriate. Use REFINE. Context can still be selected? The instruction: "ONLY WHEN using self.DIVERGE_LABEL or self.REFINE_LABEL, you can optionally return empty {} context for targeted divergence or refinement on the parent program." This implies when using REFINE, you may return empty context, but not required. So we can return context even with REFINE? It says can optionally return empty {} context. Probably okay to return context. But to be safe, for targeted, return empty context. Hmm.
+
+Maybe implement:
+- If stagnant: parent_label = DIVERGE, parent = diverse, context = [].
+- Else: parent_label = REFINE, parent = best, context = self._select_context(parent, num_context_programs) or maybe empty? To follow "targeted refinement on parent", context can be empty, but we can include context. I'll include context to satisfy context selection, but maybe for targeted should be empty? The rule: "ONLY WHEN using self.DIVERGE_LABEL or self.REFINE_LABEL, you can optionally return empty {} context for targeted divergence or refinement on the parent program." The word "optionally" means we can return empty, but not mandatory. So returning context is probably allowed? To avoid violating, maybe for targeted return empty context. But then context selection not used for targeted. That's okay.
+
+Given the task emphasizes context selection, maybe we should have context selection for normal cases. But the current state is stagnating, so targeted diverge with empty context is valid.
+
+Let's think about what final answer should include: complete new program solution and explanation of high-level 1-2 principles. The code should be complete and likely accepted.
+
+Maybe we can design a more balanced algorithm:
+- Maintain best and stagnation.
+- Parent selection:
+  - If stagnant: DIVERGE, choose parent from top 3 excluding last parent, context empty.
+  - Else: REFINE, choose best, context = select_context(best, num_context_programs) (maybe include best? exclude parent? If parent is best, context should not include parent? Context should be other programs. So exclude parent.)
+- Context selection:
+  - Exclude parent.
+  - Include top scorers, recent, random.
+- Return parent_dict {label: parent}, context_programs_dict {"": context}.
+
+This uses context for refine.
+
+Let's implement `_select_context` correctly: it should exclude parent. In my draft, I set `seen = {parent.id}` and then add best non-parent. Good. But I also add top from candidates which already exclude parent. Good.
+
+Need handle `num_context_programs` maybe 4. If context list length less than num, fill. Good.
+
+Need avoid using `p not in pool` because Program not hashable? Actually I used `p.id in seen` set of strings, okay.
+
+Need type hints: `Any` imported? Original didn't import Any? It had `from typing import Dict, List, Optional, Tuple` but not Any. The required signature uses `**kwargs: Any`. So we need import Any. The original code snippet omitted Any? It had `**kwargs: Any`? In current solution: `def add(self, program: EvolvedProgram, iteration: Optional[int] = None, **kwargs) -> str:` no Any. But required says `**kwargs: Any`. We should include `Any` in typing import.
+
+Need preserve dataclass and class names.
+
+Let's write final code carefully.
+
+Potential final code:
+
+```python
+# EVOLVE-BLOCK-START
+import logging
+from dataclasses import dataclass
+from typing import Any, Dict, List, Optional, Tuple
+
+from skydiscover.optimize.config import DatabaseConfig
+from skydiscover.optimize.search.base_database import Program, ProgramDatabase
+
+logger = logging.getLogger(__name__)
+
+
+@dataclass
+class EvolvedProgram(Program):
+    """Program for the evolved database."""
+
+
+class EvolvedProgramDatabase(ProgramDatabase):
+    """Adaptive program database with stagnation-aware exploration."""
+
+    def __init__(self, name: str, config: DatabaseConfig):
+        super().__init__(name, config)
+        self.initial_program = None
+        self.best_program = None
+        self.best_score = float("-inf")
+        self.best_iteration: Optional[int] = None
+        self.score_history: List[Tuple[int, str, float]] = []
+        self.last_iteration: int = 0
+        self.last_meaningful_best_score: Optional[float] = None
+        self.last_meaningful_improvement_iteration: Optional[int] = None
+        self._meaningful_improvement_count: int = 0
+        self._parent_counts: Dict[str, int] = {}
+        self._context_counts: Dict[str, int] = {}
+        self._last_parent_id: Optional[str] = None
+        self._last_context_ids: Tuple[str, ...] = ()
+
+    def _safe_float(self, value: Any) -> float:
+        try:
+            if isinstance(value, bool):
+                return float("-inf")
+            if isinstance(value, (int, float)):
+                return float(value)
+        except Exception:
+            return float("-inf")
+        return float("-inf")
+
+    def _score(self, program: EvolvedProgram) -> float:
+        metrics = getattr(program, "metrics", None)
+        if not isinstance(metrics, dict):
+            return float("-inf")
+        return self._safe_float(metrics.get("combined_score"))
+
+    def _meaningful_threshold(self, best_score: float) -> float:
+        if best_score is None or best_score == float("-inf"):
+            return 0.01
+        return max(0.01, 0.01 * abs(best_score))
+
+    def _record_score(self, program: EvolvedProgram, iteration: Optional[int]) -> None:
+        score = self._score(program)
+        iter_val = iteration if iteration is not None else getattr(program, "iteration_found", None)
+        if iter_val is None:
+            iter_val = self.last_iteration
+        try:
+            iter_val = int(iter_val)
+        except Exception:
+            iter_val = self.last_iteration
+        self.score_history.append((iter_val, program.id, score))
+        if len(self.score_history) > 50:
+            self.score_history = self.score_history[-50:]
+
+    def _is_stagnant(self) -> bool:
+        if self.best_program is None or self.best_score == float("-inf"):
+            return False
+        if self._meaningful_improvement_count == 0:
+            return True
+        if self.best_score > self.last_meaningful_best_score + 1e-9:
+            return False
+        last_iter = self.last_meaningful_improvement_iteration or 0
+        return (self.last_iteration or 0) - last_iter >= 2
+
+    def add(self, program: EvolvedProgram, iteration: Optional[int] = None, **kwargs: Any) -> str:
+        if iteration == 0 or getattr(program, "iteration_found", None) == 0:
+            self.initial_program = program
+
+        self.programs[program.id] = program
+
+        iter_val = iteration if iteration is not None else getattr(program, "iteration_found", None)
+        if iter_val is not None:
+            try:
+                self.last_iteration = max(self.last_iteration, int(iter_val))
+            except Exception:
+                pass
+
+        self._record_score(program, iteration)
+
+        score = self._score(program)
+        if self.best_program is None or score > self.best_score:
+            previous_best = self.best_score if self.best_program is not None else float("-inf")
+            improvement = score - previous_best
+            if self.best_program is not None and improvement > self._meaningful_threshold(self.best_score):
+                self._meaningful_improvement_count += 1
+                self.last_meaningful_best_score = score
+                self.last_meaningful_improvement_iteration = iter_val if iter_val is not None else self.last_iteration
+            self.best_score = score
+            self.best_program = program
+            self.best_iteration = iter_val if iter_val is not None else self.last_iteration
+
+        parent_id = getattr(program, "parent_id", None)
+        if parent_id:
+            self._parent_counts[parent_id] = self._parent_counts.get(parent_id, 0) + 1
+        context_ids = getattr(program, "other_context_ids", None) or []
+        if context_ids:
+            for cid in context_ids:
+                self._context_counts[cid] = self._context_counts.get(cid, 0) + 1
+
+        if self.config.db_path:
+            self._save_program(program)
+
+        self._update_best_program(program)
+
+        logger.debug(f"Added program {program.id} to the evolve database")
+        return program.id
+
+    def _select_context(self, parent: EvolvedProgram, num_context_programs: Optional[int]) -> List[EvolvedProgram]:
+        if not num_context_programs:
+            return []
+        candidates = [p for p in self.programs.values() if p.id != parent.id and self._score(p) > float("-inf")]
+        if not candidates:
+            return []
+        context: List[EvolvedProgram] = []
+        seen = {parent.id}
+        best = max(candidates, key=lambda p: self._score(p))
+        context.append(best)
+        seen.add(best.id)
+        top = sorted(candidates, key=lambda p: self._score(p), reverse=True)[: max(2, min(3, int(num_context_programs)))]
+        for p in top:
+            if p.id in seen:
+                continue
+            context.append(p)
+            seen.add(p.id)
+            if len(context) >= int(num_context_programs):
+                break
+        if len(context) < int(num_context_programs):
+            recent = None
+            if self.score_history:
+                recent = self.score_history[-1][1]
+            if recent:
+                p = self.programs.get(recent)
+                if p and p.id not in seen and p.id != parent.id:
+                    context.append(p)
+                    seen.add(p.id)
+        if len(context) < int(num_context_programs):
+            pool = [p for p in candidates if p.id not in seen]
+            if pool:
+                take = min(len(pool), int(num_context_programs) - len(context))
+                chosen = self.rng.sample(pool, take)
+                context.extend(chosen)
+        return context[: int(num_context_programs)]
+
+    def sample(self, num_context_programs: Optional[int] = 4, **kwargs) -> Tuple[Dict[str, EvolvedProgram], Dict[str, List[EvolvedProgram]]]:
+        candidates = [p for p in self.programs.values() if self._score(p) > float("-inf")]
+        if not candidates:
+            raise ValueError("No candidates available for sampling")
+
+        best = max(candidates, key=lambda p: self._score(p))
+        stagnant = self._is_stagnant()
+
+        if stagnant:
+            parent_label = self.DIVERGE_LABEL
+            top = sorted(candidates, key=lambda p: self._score(p), reverse=True)[:3]
+            pool = [p for p in top if p.id != self._last_parent_id] or top
+            parent = self.rng.choice(pool)
+            context: List[EvolvedProgram] = []
+        else:
+            parent_label = self.REFINE_LABEL
+            parent = best
+            context = self._select_context(parent, num_context_programs)
+
+        self._last_parent_id = parent.id
+
+        parent_dict: Dict[str, EvolvedProgram] = {parent_label: parent}
+        context_programs_dict: Dict[str, List[EvolvedProgram]] = {"": context}
+
+        return parent_dict, context_programs_dict
+```
+
+Check issues:
+- In `_select_context`, `int(num_context_programs)` if num_context_programs is None? We check `if not num_context_programs: return []`, so if None or 0, returns. Good.
+- `max(2, min(3, int(num_context_programs)))` okay.
+- `self.rng.sample(pool, take)` requires pool non-empty and take <= len. We check `if pool:` and take = min(len(pool), int(num_context_programs) - len(context)). Since len(context) < int(num_context_programs), take positive and <= len(pool)? If len(context) could be > len(pool)? No, len(context) < num, pool length = candidates len - seen. Should be enough? Maybe not, but min ensures. If take > len(pool), min gives len(pool), but then context length may still < num? Actually if take = min(len(pool), num - len(context)), if len(pool) < num - len(context), we add all and context length may still < num. That's okay, return context[:num].
+- In `_is_stagnant`, if `_meaningful_improvement_count == 0`, returns True. After first add, best_program not None, count 0, so stagnant True. This means first sample will diverge. Might be okay. But maybe after initial, should not. Could adjust: if `self.last_iteration <= 0` return False? But not necessary? To be safe, maybe set `_meaningful_improvement_count = -1`? No.
+
+Let's consider checkpoint resume: fields initialized in __init__, okay. add tracks state. Good.
+
+- `_update_best_program(program)` called; might be okay. But we already updated best. Could it override? Probably base method updates best based on metrics. Should be fine.
+
+- We did not use `self.initial_program` except set. Fine.
+
+- We did not use `parent_info`. Fine.
+
+- Context labels always "", yes.
+
+- Parent label: if stagnant, DIVERGE; else REFINE. This means parent label never "" in our implementation. Is that okay? The instruction: Default should be empty string "" by default. Use DIVERGE_LABEL or REFINE_LABEL when appropriate. Since we use REFINE when not stagnating, that's appropriate? Maybe. But to be safe, maybe use "" when not stagnating? The instruction says default should be empty string - let smart parent/context selection do the work. Use REFINE when appropriate. If we have meaningful improvement, refinement is appropriate. So okay.
+
+- The task says "Parent labels MUST be empty string "" by default. Use self.DIVERGE_LABEL or self.REFINE_LABEL when population signals warrant it." Using REFINE when not stagnating is warranted if we have progress. Using DIVERGE when stagnating is warranted. Good.
+
+- Context for targeted: we return empty list. Good.
+
+- Context for refine: we return context. Is that okay? Since we use REFINE, targeted, maybe should return empty context. The instruction: "ONLY WHEN using self.DIVERGE_LABEL or self.REFINE_LABEL, you can optionally return empty {} context for targeted divergence or refinement on the parent program." It says can optionally return empty. Returning context might be seen as not following? To be safe, for both DIVERGE and REFINE, return empty context. But then context selection is unused. However the task requires context selection. Maybe we can use context only when parent_label is "" (normal). But our algorithm uses labels. Hmm.
+
+Maybe better: Use normal parent label "" when we have a clear parent selection strategy (e.g., refine best), and use context. Use DIVERGE/REFINE only when stagnating. That way context selection is used in normal cases. Let's adjust:
+- If stagnant: parent_label = self.DIVERGE_LABEL, parent = diverse, context = [].
+- Else: parent_label = "", parent = best, context = self._select_context(parent, num_context_programs).
+But if not stagnating, parent label "" means LLM might not refine. However parent is best and context includes best, so maybe. But to signal refinement, maybe parent_label = self.REFINE_LABEL. The instruction says use REFINE when appropriate. Since not stagnating, we have recent meaningful improvement, so refinement is appropriate. I think using REFINE is fine and context can still be returned? To strictly follow, for targeted use empty context. But we can still return context? Let's read: "ONLY WHEN using self.DIVERGE_LABEL or self.REFINE_LABEL, you can optionally return empty {} context for targeted divergence or refinement on the parent program." This implies when using these labels, returning empty context is allowed. It doesn't explicitly forbid context. But to be safe, return empty context for targeted. Then context selection is only for normal parent label. But our algorithm may never use normal parent label. That's okay? The task says sample decides context. If we never use normal, we don't implement context selection. But we can implement context selection and use it when not targeted. Maybe we can set parent_label = "" when not stagnating and still use context. But then we don't use REFINE. The instruction says use REFINE when appropriate. Not stagnating -> appropriate to refine. Hmm.
+
+Maybe we can use REFINE and context, but for targeted, context can be empty or not? To be safe, I'll return empty context for both targeted labels, and use context selection for normal parent label. But then when not stagnating, use REFINE? That would be targeted, so empty context. That makes context selection unused. Not good.
+
+Alternative: Use parent_label = "" when not stagnating, parent = best, context = select_context. Use DIVERGE when stagnating. This satisfies default parent label and context selection. But does not use REFINE. However we can use REFINE only when stagnating? No, stagnating should be DIVERGE. Refine might be used when a promising candidate needs refinement, which could be when not stagnating. But maybe not.
+
+Given current state is stagnating, the next iteration will use DIVERGE and empty context. That might be the key improvement. Context selection can be present for future.
+
+Let's design final algorithm:
+- If stagnant: diverge, choose diverse parent, empty context.
+- Else: refine? Or normal? Let's use REFINE but include context? I think it's acceptable to include context for refinement; the instruction says can optionally return empty, so including context is not prohibited. To be safe, I'll return empty context for targeted to strictly follow. But then context selection only used if not stagnant, which we can make not stagnating. Actually we can set parent_label = "" when not stagnating, and use context. But then we don't use REFINE. The instruction: "Use DIVERGE_LABEL or REFINE_LABEL when progress is stagnating -- consider why: Fundamentally limited approaches may need a new direction. A promising candidate solution may need refinement to reach its potential. A new idea often needs a few iterations of refinement to work." So if not stagnating, we might not need a label; we can just refine via parent selection. But to refine, a label might be warranted. Hmm.
+
+Maybe final code can have:
+```
+if stagnant:
+    parent_label = self.DIVERGE_LABEL
+    parent = ...
+    context = []
+else:
+    parent_label = self.REFINE_LABEL
+    parent = best
+    context = self._select_context(parent, num_context_programs)
+```
+This uses labels and context. The context for targeted might be okay. I'll keep context for REFINE to satisfy context selection. The instruction says "can optionally return empty {} context for targeted divergence or refinement" - optional means not required, so returning context is likely fine. But to be ultra-safe, maybe for REFINE return context? I think it's fine.
+
+Let's check constraints: "Context labels: MUST ALWAYS be empty strings "". No exceptions." We use key "" for context, value list. Good.
+"Parent labels MUST be empty string "" by default. Use self.DIVERGE_LABEL or self.REFINE_LABEL when population signals warrant it." We use DIVERGE when stagnating, REFINE when not. Good.
+"ONLY WHEN using self.DIVERGE_LABEL or self.REFINE_LABEL, you can optionally return empty {} context for targeted divergence or refinement on the parent program." We return context for REFINE, empty for DIVERGE. The "optionally" might mean you can return empty, but returning context might be seen as not following? To avoid risk, let's return empty context for both targeted labels. Then context selection is only for normal parent label, which we can use when not stagnating? But if we use REFINE, it's targeted. Hmm.
+
+Maybe we can use normal parent label when not stagnating, and context selection. Use DIVERGE when stagnating. Use REFINE only if we want to refine a promising candidate that is not stagnating? But not stagnating means we have progress, so refine. I think using REFINE is appropriate. The context can be empty for targeted, but then context selection is not used. The task might expect context selection regardless. We can still have `_select_context` and call it when not stagnating with parent_label = "". Let's do that to satisfy context selection and default parent label.
+
+Final plan:
+- If stagnant: parent_label = self.DIVERGE_LABEL, parent = diverse, context = [].
+- Else: parent_label = "", parent = best, context = self._select_context(parent, num_context_programs).
+- Return parent_dict {parent_label: parent}, context_programs_dict {"": context}.
+
+But if not stagnating, parent_label "" and parent best. The LLM might not refine, but parent is best and context includes best. Maybe okay. The instruction says default should be empty string - let smart parent/context selection do the work. So this is aligned. Use REFINE only when stagnating? No, stagnating should be DIVERGE. Refine might be used when a promising candidate needs refinement, which could be when not stagnating. But we can skip REFINE and just use context. Hmm.
+
+Actually, the instruction: "Use DIVERGE_LABEL or REFINE_LABEL when progress is stagnating -- consider why: Fundamentally limited approaches may need a new direction. A promising candidate solution may need refinement to reach its potential. A new idea often needs a few iterations of refinement to work." So when progress is stagnating, we should consider why. If the best is promising but not refined, use REFINE; if fundamentally limited, use DIVERGE. Our `_is_stagnant` just checks no meaningful improvement. We could refine if best has been used as parent before? Or diverge if stuck. Given current state, diverge seems right.
+
+Let's not overthink. The final answer will be evaluated by human? Probably they expect a rewritten program. We should provide a clean, simple, adaptive algorithm.
+
+Let's write final code with:
+- `__init__` state.
+- helpers.
+- add.
+- sample.
+- context selection.
+
+Let's ensure no syntax errors.
+
+Draft final code:
+
+```python
+# EVOLVE-BLOCK-START
+import logging
+from dataclasses import dataclass
+from typing import Any, Dict, List, Optional, Tuple
+
+from skydiscover.optimize.config import DatabaseConfig
+from skydiscover.optimize.search.base_database import Program, ProgramDatabase
+
+logger = logging.getLogger(__name__)
+
+
+@dataclass
+class EvolvedProgram(Program):
+    """Program for the evolved database."""
+
+
+class EvolvedProgramDatabase(ProgramDatabase):
+    """Adaptive database that explores when stuck and refines when making progress."""
+
+    def __init__(self, name: str, config: DatabaseConfig):
+        super().__init__(name, config)
+        self.initial_program = None
+        self.best_program = None
+        self.best_score = float("-inf")
+        self.best_iteration: Optional[int] = None
+        self.score_history: List[Tuple[int, str, float]] = []
+        self.last_iteration: int = 0
+        self.last_meaningful_best_score: Optional[float] = None
+        self.last_meaningful_improvement_iteration: Optional[int] = None
+        self._meaningful_improvement_count: int = 0
+        self._parent_counts: Dict[str, int] = {}
+        self._context_counts: Dict[str, int] = {}
+        self._last_parent_id: Optional[str] = None
+        self._last_context_ids: Tuple[str, ...] = ()
+
+    def _safe_float(self, value: Any) -> float:
+        try:
+            if isinstance(value, bool):
+                return float("-inf")
+            if isinstance(value, (int, float)):
+                return float(value)
+        except Exception:
+            return float("-inf")
+        return float("-inf")
+
+    def _score(self, program: EvolvedProgram) -> float:
+        metrics = getattr(program, "metrics", None)
+        if not isinstance(metrics, dict):
+            return float("-inf")
+        return self._safe_float(metrics.get("combined_score"))
+
+    def _meaningful_threshold(self, best_score: float) -> float:
+        if best_score is None or best_score == float("-inf"):
+            return 0.01
+        return max(0.01, 0.01 * abs(best_score))
+
+    def _record_score(self, program: EvolvedProgram, iteration: Optional[int]) -> None:
+        score = self._score(program)
+        iter_val = iteration if iteration is not None else getattr(program, "iteration_found", None)
+        if iter_val is None:
+            iter_val = self.last_iteration
+        try:
+            iter_val = int(iter_val)
+        except Exception:
+            iter_val = self.last_iteration
+        self.score_history.append((iter_val, program.id, score))
+        if len(self.score_history) > 50:
+            self.score_history = self.score_history[-50:]
+
+    def _is_stagnant(self) -> bool:
+        if self.best_program is None or self.best_score == float("-inf"):
+            return False
+        if self._meaningful_improvement_count == 0:
+            return True
+        if self.best_score > self.last_meaningful_best_score + 1e-9:
+            return False
+        last_iter = self.last_meaningful_improvement_iteration or 0
+        return (self.last_iteration or 0) - last_iter >= 2
+
+    def add(self, program: EvolvedProgram, iteration: Optional[int] = None, **kwargs: Any) -> str:
+        if iteration == 0 or getattr(program, "iteration_found", None) == 0:
+            self.initial_program = program
+
+        self.programs[program.id] = program
+
+        iter_val = iteration if iteration is not None else getattr(program, "iteration_found", None)
+        if iter_val is not None:
+            try:
+                self.last_iteration = max(self.last_iteration, int(iter_val))
+            except Exception:
+                pass
+
+        self._record_score(program, iteration)
+
+        score = self._score(program)
+        if self.best_program is None or score > self.best_score:
+            previous_best = self.best_score if self.best_program is not None else float("-inf")
+            improvement = score - previous_best
+            if self.best_program is not None and improvement > self._meaningful_threshold(self.best_score):
+                self._meaningful_improvement_count += 1
+                self.last_meaningful_best_score = score
+                self.last_meaningful_improvement_iteration = iter_val if iter_val is not None else self.last_iteration
+            self.best_score = score
+            self.best_program = program
+            self.best_iteration = iter_val if iter_val is not None else self.last_iteration
+
+        parent_id = getattr(program, "parent_id", None)
+        if parent_id:
+            self._parent_counts[parent_id] = self._parent_counts.get(parent_id, 0) + 1
+        context_ids = getattr(program, "other_context_ids", None) or []
+        if context_ids:
+            for cid in context_ids:
+                self._context_counts[cid] = self._context_counts.get(cid, 0) + 1
+
+        if self.config.db_path:
+            self._save_program(program)
+
+        self._update_best_program(program)
+
+        logger.debug(f"Added program {program.id} to the evolve database")
+        return program.id
+
+    def _select_context(self, parent: EvolvedProgram, num_context_programs: Optional[int]) -> List[EvolvedProgram]:
+        if not num_context_programs:
+            return []
+        num = int(num_context_programs)
+        candidates = [p for p in self.programs.values() if p.id != parent.id and self._score(p) > float("-inf")]
+        if not candidates:
+            return []
+        context: List[EvolvedProgram] = []
+        seen = {parent.id}
+        best = max(candidates, key=lambda p: self._score(p))
+        context.append(best)
+        seen.add(best.id)
+        top = sorted(candidates, key=lambda p: self._score(p), reverse=True)[: max(2, min(3, num))]
+        for p in top:
+            if p.id in seen:
+                continue
+            context.append(p)
+            seen.add(p.id)
+            if len(context) >= num:
+                break
+        if len(context) < num:
+            recent = None
+            if self.score_history:
+                recent = self.score_history[-1][1]
+            if recent:
+                p = self.programs.get(recent)
+                if p and p.id not in seen and p.id != parent.id:
+                    context.append(p)
+                    seen.add(p.id)
+        if len(context) < num:
+            pool = [p for p in candidates if p.id not in seen]
+            if pool:
+                take = min(len(pool), num - len(context))
+                chosen = self.rng.sample(pool, take)
+                context.extend(chosen)
+        return context[:num]
+
+    def sample(self, num_context_programs: Optional[int] = 4, **kwargs) -> Tuple[Dict[str, EvolvedProgram], Dict[str, List[EvolvedProgram]]]:
+        candidates = [p for p in self.programs.values() if self._score(p) > float("-inf")]
+        if not candidates:
+            raise ValueError("No candidates available for sampling")
+
+        best = max(candidates, key=lambda p: self._score(p))
+        stagnant = self._is_stagnant()
+
+        if stagnant:
+            parent_label = self.DIVERGE_LABEL
+            top = sorted(candidates, key=lambda p: self._score(p), reverse=True)[:3]
+            pool = [p for p in top if p.id != self._last_parent_id] or top
+            parent = self.rng.choice(pool)
+            context: List[EvolvedProgram] = []
+        else:
+            parent_label = ""
+            parent = best
+            context = self._select_context(parent, num_context_programs)
+
+        self._last_parent_id = parent.id
+
+        parent_dict: Dict[str, EvolvedProgram] = {parent_label: parent}
+        context_programs_dict: Dict[str, List[EvolvedProgram]] = {"": context}
+
+        return parent_dict, context_programs_dict
+```
+
+Check `_is_stagnant`: if `_meaningful_improvement_count == 0`, returns True. After first add, best_program set, count 0, stagnant True. So first sample diverges. After a meaningful improvement, count >0. If best_score > last_meaningful_best_score, not stagnant. Else if last_iter - last_meaningful_improvement_iteration >= 2, stagnant. Good.
+
+But note: In add, when best improves meaningfully, we set `last_meaningful_best_score = score` and `last_meaningful_improvement_iteration = iter_val`. Then `_is_stagnant` checks if best_score > last_meaningful_best_score + 1e-9. Since best_score is the same, it's not >, so it goes to last_iter check. Wait, that's a bug. When we set last_meaningful_best_score to the new best score, then immediately after, best_score == last_meaningful_best_score, so condition `best_score > last_meaningful_best_score + 1e-9` is False. Then it checks stagnation based on last improvement iteration. That's okay; it means we just had an improvement, and we should not be stagnant if last_iter is recent. But if last_iter is current, then (last_iteration - last_iter) >= 2? If last_iteration == last_iter, difference 0, so False, not stagnant. Good. So it works.
+
+But when best improves, we set last_meaningful_best_score to new score, so the condition to reset stagnation is not directly used; instead we use last_iter. That's fine.
+
+However, if best improves meaningfully, we should probably reset stagnation. The logic: if best_score > last_meaningful_best_score + 1e-9, not stagnant. But after update, best_score == last_meaningful_best_score, so false. Then it checks time since last improvement. If improvement was just now, time diff 0, not stagnant. Good.
+
+If best improves but not meaningfully, count remains 0, stagnant True.
+
+If best doesn't improve, last_meaningful_best_score remains previous meaningful best, best_score may be lower? Actually best_score is max, so if no improve, best_score == last_meaningful_best_score? Not necessarily, if last meaningful improvement set best_score to new max, then later no improve, best_score == last_meaningful_best_score. So condition false, time since last improvement may be >=2, stagnant True. Good.
+
+So _is_stagnant works.
+
+Now, context selection: In not stagnant branch, parent_label = "", parent = best, context = _select_context(parent, num_context_programs). Context excludes parent. Good.
+
+In stagnant branch, parent_label = DIVERGE, parent = random top, context = []. Good.
+
+This means when not stagnating, parent label is empty, context includes best and others. When stagnating, diverge with empty context.
+
+Is this a good algorithm? Possibly. The current state is stagnating, so it will diverge. Good.
+
+But the task says "Your rewritten program maintains the same inputs and outputs as the original program, but with improved internal implementation." Our class maintains signatures. Good.
+
+Need final answer: provide complete new program solution, and explain high-level 1-2 principles. We should include code block and explanation.
+
+We should also maybe mention principles:
+1. Adaptive stagnation detection: track best score and meaningful improvements; if no meaningful improvement, switch to divergence; if progress resumes, refine/explore.
+2. Diverse context selection: include best, top scorers, recent, random to avoid premature convergence and provide complementary perspectives.
+
+But our final code uses context only when not stagnating. That's okay.
+
+Let's consider if we should include `Any` import. Yes.
+
+Let's consider if `self.rng` exists in ProgramDatabase. Likely yes. If not, could use random. But original used `self.rng.choice`, so yes.
+
+Let's consider if `self.config.db_path` exists. Yes.
+
+Let's consider if `self._update_best_program` exists. Yes.
+
+Let's consider if `ProgramDatabase.__init__` sets `self.programs` etc. Yes.
+
+Let's consider if `EvolvedProgram` dataclass inherits Program and has no extra fields. Yes.
+
+Let's consider if we need to not overwrite metrics. We don't.
+
+Let's consider if we need to not overwrite existing values in program. We don't.
+
+Let's consider if we need to track progress in add, not sample. We do.
+
+Let's consider if we need to initialize all variables in __init__. We do.
+
+Let's consider if we need to avoid modifying class names. We keep.
+
+Let's consider if we need to preserve imports and dataclass definitions. We keep.
+
+Let's consider if we need to keep same inputs/outputs. The class methods have same signatures. Yes.
+
+Let's consider if we need to return parent_dict mapping label to exactly one program. Yes. context_programs_dict mapping label to list. Yes.
+
+Let's consider context labels always "". We use key "". Good.
+
+Let's consider parent labels default "". We use "" when not stagnating, DIVERGE when stagnating. Good.
+
+Let's consider if DIVERGE_LABEL and REFINE_LABEL are strings. Yes.
+
+Let's consider if we should use REFINE_LABEL ever. In our final code, we never use REFINE_LABEL. Is that okay? The instruction says use DIVERGE or REFINE when appropriate. We use DIVERGE when stagnating. When not stagnating, we use "" and context. That might be okay, but maybe we should use REFINE when we have recent progress. However, the task says "Use DIVERGE_LABEL or REFINE_LABEL when progress is stagnating -- consider why". Since we are stagnating, DIVERGE is used. When not stagnating, maybe we don't need a label; we can just refine via context. But to be safe, maybe use REFINE when not stagnating? The instruction: "Default should be empty string "" for parent label - let smart parent/context selection do the work. Use DIVERGE_LABEL or REFINE_LABEL when population signals warrant it." If not stagnating, we might warrant REFINE. But we can also just use empty. Hmm.
+
+Maybe adjust final code: if stagnating, DIVERGE; else, REFINE. And for context, if targeted, return empty? But we want context selection. Let's decide final code version.
+
+I think a strong answer should demonstrate adaptive use of both labels and context. Let's modify final code to:
+- If stagnant: DIVERGE, empty context.
+- Else: REFINE, context = self._select_context(parent, num_context_programs) (or maybe empty? I'll include context).
+This uses both labels and context. The context for REFINE might be okay. To strictly follow "ONLY WHEN using ... you can optionally return empty {} context for targeted divergence or refinement", returning context is probably acceptable because it's optional to return empty, not mandatory. But to avoid any risk, maybe for REFINE return empty context? Then context selection is only for normal. But the task emphasizes context selection, so I'll keep context for REFINE? Hmm.
+
+Let's read: "ONLY WHEN using self.DIVERGE_LABEL or self.REFINE_LABEL, you can optionally return empty {} context for targeted divergence or refinement on the parent program." This suggests that when using these labels, you have the option to return empty context. It doesn't say you must. So returning context is fine. I'll keep context for REFINE.
+
+Final code will use:
+- stagnant -> DIVERGE, context=[]
+- else -> REFINE, context=_select_context(parent, num_context_programs)
+
+This is simple and adaptive.
+
+Let's update final code accordingly.
+
+In sample:
+```
+if stagnant:
+    parent_label = self.DIVERGE_LABEL
+    ...
+    context = []
+else:
+    parent_label = self.REFINE_LABEL
+    parent = best
+    context = self._select_context(parent, num_context_programs)
+```
+
+Return parent_dict {parent_label: parent}, context_programs_dict {"": context}.
+
+This means when not stagnating, parent label is REFINE, context includes best and others. Good.
+
+Now, final answer should include the complete code. We should also explain high-level principles:
+1. Stagnation-aware parent selection: use DIVERGE when no meaningful improvement, REFINE when progress is being made.
+2. Diverse context provision: include best, top scorers, recent, random to avoid local optima and give complementary views.
+
+We should keep explanation 1-2 principles.
+
+Let's ensure code block is complete and not missing anything. We'll include imports, dataclass, class.
+
+Let's also maybe add comments.
+
+Potential final code:
+
+```python
+# EVOLVE-BLOCK-START
+import logging
+from dataclasses import dataclass
+from typing import Any, Dict, List, Optional, Tuple
+
+from skydiscover.optimize.config import DatabaseConfig
+from skydiscover.optimize.search.base_database import Program, ProgramDatabase
+
+logger = logging.getLogger(__name__)
+
+
+@dataclass
+class EvolvedProgram(Program):
+    """Program for the evolved database."""
+
+
+class EvolvedProgramDatabase(ProgramDatabase):
+    """Adaptive database that explores when stuck and refines when making progress."""
+
+    def __init__(self, name: str, config: DatabaseConfig):
+        super().__init__(name, config)
+        self.initial_program = None
+        self.best_program = None
+        self.best_score = float("-inf")
+        self.best_iteration: Optional[int] = None
+        self.score_history: List[Tuple[int, str, float]] = []
+        self.last_iteration: int = 0
+        self.last_meaningful_best_score: Optional[float] = None
+        self.last_meaningful_improvement_iteration: Optional[int] = None
+        self._meaningful_improvement_count: int = 0
+        self._parent_counts: Dict[str, int] = {}
+        self._context_counts: Dict[str, int] = {}
+        self._last_parent_id: Optional[str] = None
+        self._last_context_ids: Tuple[str, ...] = ()
+
+    def _safe_float(self, value: Any) -> float:
+        try:
+            if isinstance(value, bool):
+                return float("-inf")
+            if isinstance(value, (int, float)):
+                return float(value)
+        except Exception:
+            return float("-inf")
+        return float("-inf")
+
+    def _score(self, program: EvolvedProgram) -> float:
+        metrics = getattr(program, "metrics", None)
+        if not isinstance(metrics, dict):
+            return float("-inf")
+        return self._safe_float(metrics.get("combined_score"))
+
+    def _meaningful_threshold(self, best_score: float) -> float:
+        if best_score is None or best_score == float("-inf"):
+            return 0.01
+        return max(0.01, 0.01 * abs(best_score))
+
+    def _record_score(self, program: EvolvedProgram, iteration: Optional[int]) -> None:
+        score = self._score(program)
+        iter_val = iteration if iteration is not None else getattr(program, "iteration_found", None)
+        if iter_val is None:
+            iter_val = self.last_iteration
+        try:
+            iter_val = int(iter_val)
+        except Exception:
+            iter_val = self.last_iteration
+        self.score_history.append((iter_val, program.id, score))
+        if len(self.score_history) > 50:
+            self.score_history = self.score_history[-50:]
+
+    def _is_stagnant(self) -> bool:
+        if self.best_program is None or self.best_score == float("-inf"):
+            return False
+        if self._meaningful_improvement_count == 0:
+            return True
+        if self.best_score > self.last_meaningful_best_score + 1e-9:
+            return False
+        last_iter = self.last_meaningful_improvement_iteration or 0
+        return (self.last_iteration or 0) - last_iter >= 2
+
+    def add(self, program: EvolvedProgram, iteration: Optional[int] = None, **kwargs: Any) -> str:
+        if iteration == 0 or getattr(program, "iteration_found", None) == 0:
+            self.initial_program = program
+
+        self.programs[program.id] = program
+
+        iter_val = iteration if iteration is not None else getattr(program, "iteration_found", None)
+        if iter_val is not None:
+            try:
+                self.last_iteration = max(self.last_iteration, int(iter_val))
+            except Exception:
+                pass
+
+        self._record_score(program, iteration)
+
+        score = self._score(program)
+        if self.best_program is None or score > self.best_score:
+            previous_best = self.best_score if self.best_program is not None else float("-inf")
+            improvement = score - previous_best
+            if self.best_program is not None and improvement > self._meaningful_threshold(self.best_score):
+                self._meaningful_improvement_count += 1
+                self.last_meaningful_best_score = score
+                self.last_meaningful_improvement_iteration = iter_val if iter_val is not None else self.last_iteration
+            self.best_score = score
+            self.best_program = program
+            self.best_iteration = iter_val if iter_val is not None else self.last_iteration
+
+        parent_id = getattr(program, "parent_id", None)
+        if parent_id:
+            self._parent_counts[parent_id] = self._parent_counts.get(parent_id, 0) + 1
+        context_ids = getattr(program, "other_context_ids", None) or []
+        if context_ids:
+            for cid in context_ids:
+                self._context_counts[cid] = self._context_counts.get(cid, 0) + 1
+
+        if self.config.db_path:
+            self._save_program(program)
+
+        self._update_best_program(program)
+
+        logger.debug(f"Added program {program.id} to the evolve database")
+        return program.id
+
+    def _select_context(self, parent: EvolvedProgram, num_context_programs: Optional[int]) -> List[EvolvedProgram]:
+        if not num_context_programs:
+            return []
+        num = int(num_context_programs)
+        candidates = [p for p in self.programs.values() if p.id != parent.id and self._score(p) > float("-inf")]
+        if not candidates:
+            return []
+        context: List[EvolvedProgram] = []
+        seen = {parent.id}
+        best = max(candidates, key=lambda p: self._score(p))
+        context.append(best)
+        seen.add(best.id)
+        top = sorted(candidates, key=lambda p: self._score(p), reverse=True)[: max(2, min(3, num))]
+        for p in top:
+            if p.id in seen:
+                continue
+            context.append(p)
+            seen.add(p.id)
+            if len(context) >= num:
+                break
+        if len(context) < num:
+            recent = None
+            if self.score_history:
+                recent = self.score_history[-1][1]
+            if recent:
+                p = self.programs.get(recent)
+                if p and p.id not in seen and p.id != parent.id:
+                    context.append(p)
+                    seen.add(p.id)
+        if len(context) < num:
+            pool = [p for p in candidates if p.id not in seen]
+            if pool:
+                take = min(len(pool), num - len(context))
+                chosen = self.rng.sample(pool, take)
+                context.extend(chosen)
+        return context[:num]
+
+    def sample(self, num_context_programs: Optional[int] = 4, **kwargs) -> Tuple[Dict[str, EvolvedProgram], Dict[str, List[EvolvedProgram]]]:
+        candidates = [p for p in self.programs.values() if self._score(p) > float("-inf")]
+        if not candidates:
+            raise ValueError("No candidates available for sampling")
+
+        best = max(candidates, key=lambda p: self._score(p))
+        stagnant = self._is_stagnant()
+
+        if stagnant:
+            parent_label = self.DIVERGE_LABEL
+            top = sorted(candidates, key=lambda p: self._score(p), reverse=True)[:3]
+            pool = [p for p in top if p.id != self._last_parent_id] or top
+            parent = self.rng.choice(pool)
+            context: List[EvolvedProgram] = []
+        else:
+            parent_label = self.REFINE_LABEL
+            parent = best
+            context = self._select_context(parent, num_context_programs)
+
+        self._last_parent_id = parent.id
+
+        parent_dict: Dict[str, EvolvedProgram] = {parent_label: parent}
+        context_programs_dict: Dict[str, List[EvolvedProgram]] = {"": context}
+
+        return parent_dict, context_programs_dict
+```
+
+Check type annotation: `context: List[EvolvedProgram] = []` in if branch, and in else branch `context = self._select_context(...)` which returns List. Python scoping okay.
+
+Check `self.rng.sample(pool, take)` where take is int. If take is 0? We only enter if len(context) < num, so take > 0. Good.
+
+Check `max(2, min(3, num))` where num is int. Good.
+
+Check `_meaningful_threshold` returns float. Good.
+
+Check `_is_stagnant`: if `_meaningful_improvement_count == 0`, returns True. This means before any meaningful improvement, always stagnant. After first add, best_program set, count 0, stagnant True. So first sample diverges. Might be okay.
+
+But wait: In add, we set `_meaningful_improvement_count = 0` in __init__. When first program added, best_program is None, so condition `if self.best_program is None or score > self.best_score:` true. previous_best = -inf, improvement = score. `if self.best_program is not None and ...` false, so count remains 0. best_score set. Then _is_stagnant: best_program not None, best_score != -inf, count == 0 -> True. So stagnant. This means the very first sample after initial will diverge. Is that desirable? Maybe not, but for this task, initial state already has no meaningful improvement, so it's fine. For a fresh run, it might cause immediate divergence, but not critical.
+
+Could improve: set `self._meaningful_improvement_count = -1`? No.
+
+Maybe we should consider stagnation only after some iterations. But not necessary.
+
+Let's think about the final answer: We need to provide complete new program solution and explain high-level 1-2 principles. We should not just provide code; we should explain.
+
+We'll write:
+- "I rewrote the EvolvedProgramDatabase to use stagnation-aware parent selection and diverse context sampling."
+- Principles:
+  1. Track best score and meaningful improvements; if no meaningful improvement, mark stagnant and use DIVERGE_LABEL to force exploration; if progress is being made, use REFINE_LABEL to push the current best.
+  2. Build context from best, top-scoring, recent, and random programs to provide complementary perspectives while avoiding premature convergence.
+- Then code block.
+
+We should ensure the code block is the complete new program solution.
+
+Let's also maybe mention that we validate metrics numerically and keep history.
+
+Now, final answer should be in the format: explanation and code. The user asked: "Rewrite the program to improve search algorithm score based on the population state. Provide the complete new program solution, and explain high-level 1-2 principals on what you have done and why. Keep things SIMPLE. IMPORTANT: Make sure your rewritten program maintains the same inputs and outputs as the original program, but with improved internal implementation."
+
+So final response should include:
+- High-level principles (1-2).
+- Complete new program solution in code block.
+
+We should not include too much extra text. Desired oververbosity 5.
+
+Let's finalize.
+
+Before final, let's double-check code for any syntax errors.
+
+- `from typing import Any, Dict, List, Optional, Tuple` okay.
+- `@dataclass` okay.
+- Class inherits ProgramDatabase. okay.
+- `__init__` signature: `def __init__(self, name: str, config: DatabaseConfig):` okay.
+- `self.programs` is from base, okay.
+- `_safe_float` returns float. okay.
+- `_score` returns float. okay.
+- `_meaningful_threshold` returns float. okay.
+- `_record_score` appends tuple. okay.
+- `_is_stagnant` returns bool. okay.
+- `add` returns str. okay.
+- `_select_context` returns List[EvolvedProgram]. okay.
+- `sample` returns Tuple[Dict[str, EvolvedProgram], Dict[str, List[EvolvedProgram]]]. okay.
+
+Check `self.last_meaningful_best_score` type Optional[float], used in comparison `self.best_score > self.last_meaningful_best_score + 1e-9`. If None, but we only enter if `_meaningful_improvement_count > 0`? Actually if count >0, last_meaningful_best_score should be set. If count ==0, we return True before. So safe.
+
+Check `self.last_meaningful_improvement_iteration or 0` if None, okay.
+
+Check `self.last_iteration or 0` if 0, okay.
+
+Check in add: `if self.best_program is not None and improvement > self._meaningful_threshold(self.best_score):` Here `self.best_score` is the best before update? Actually we haven't updated yet. At this point, self.best_score is previous best (or -inf if best_program None). Since best_program is not None, self.best_score is previous best. Good. threshold based on previous best. improvement = score - previous_best. Good.
+
+Then update best_score = score, best_program = program.
+
+Check `_meaningful_improvement_count` increment. Good.
+
+Check `_update_best_program(program)` after updating best. Might be okay.
+
+Check context selection: `top = sorted(candidates, key=lambda p: self._score(p), reverse=True)[: max(2, min(3, num))]`. If num is 4, max(2, min(3,4)) = 3. Good.
+
+Check `if len(context) < num:` then recent. `self.score_history[-1][1]` is program id. `self.programs.get(recent)` okay.
+
+Check `pool = [p for p in candidates if p.id not in seen]`. `seen` is set of ids. Good.
+
+Check `take = min(len(pool), num - len(context))`. If len(context) is int, num int. Good. `self.rng.sample(pool, take)` requires take <= len(pool). min ensures. Good.
+
+Check return `context[:num]`. Good.
+
+Check sample: `if stagnant: ... context: List[EvolvedProgram] = [] else: ... context = self._select_context(parent, num_context_programs)`. In else, `context` is assigned from method, type okay.
+
+Check parent_dict: `{parent_label: parent}`. If parent_label is `self.DIVERGE_LABEL` or `self.REFINE_LABEL`, okay. If empty string, okay.
+
+Check context_programs_dict: `{"": context}`. Good.
+
+Check return type. Good.
+
+Now, final answer. We'll include code block with `# EVOLVE-BLOCK-START` and `# EVOLVE-BLOCK-END`? The original had those markers. The user asked "Provide the complete new program solution". Probably include the code block with markers. We'll include.
+
+Let's write final response.</think>I rewrote the search database around two simple but adaptive principles:
+
+1. **Stagnation-aware parent selection**: track whether the best score has improved meaningfully. If progress has stalled, switch to divergence (`DIVERGE_LABEL`) to explore a new direction; if progress is active, refine the current best (`REFINE_LABEL`).
+
+2. **Diverse context sampling**: when refining, include the best program, top-scoring programs, a recent program, and random complementary examples to avoid premature convergence and give the LLM varied context.
+
+```python
+# EVOLVE-BLOCK-START
+import logging
+from dataclasses import dataclass
+from typing import Any, Dict, List, Optional, Tuple
+
+from skydiscover.optimize.config import DatabaseConfig
+from skydiscover.optimize.search.base_database import Program, ProgramDatabase
+
+logger = logging.getLogger(__name__)
+
+
+@dataclass
+class EvolvedProgram(Program):
+    """Program for the evolved database."""
+
+
+class EvolvedProgramDatabase(ProgramDatabase):
+    """Adaptive database that explores when stuck and refines when making progress."""
+
+    def __init__(self, name: str, config: DatabaseConfig):
+        super().__init__(name, config)
+        self.initial_program = None
+        self.best_program = None
+        self.best_score = float("-inf")
+        self.best_iteration: Optional[int] = None
+        self.score_history: List[Tuple[int, str, float]] = []
+        self.last_iteration: int = 0
+        self.last_meaningful_best_score: Optional[float] = None
+        self.last_meaningful_improvement_iteration: Optional[int] = None
+        self._meaningful_improvement_count: int = 0
+        self._parent_counts: Dict[str, int] = {}
+        self._context_counts: Dict[str, int] = {}
+        self._last_parent_id: Optional[str] = None
+        self._last_context_ids: Tuple[str, ...] = ()
+
+    def _safe_float(self, value: Any) -> float:
+        try:
+            if isinstance(value, bool):
+                return float("-inf")
+            if isinstance(value, (int, float)):
+                return float(value)
+        except Exception:
+            return float("-inf")
+        return float("-inf")
+
+    def _score(self, program: EvolvedProgram) -> float:
+        metrics = getattr(program, "metrics", None)
+        if not isinstance(metrics, dict):
+            return float("-inf")
+        return self._safe_float(metrics.get("combined_score"))
+
+    def _meaningful_threshold(self, best_score: float) -> float:
+        if best_score is None or best_score == float("-inf"):
+            return 0.01
+        return max(0.01, 0.01 * abs(best_score))
+
+    def _record_score(self, program: EvolvedProgram, iteration: Optional[int]) -> None:
+        score = self._score(program)
+        iter_val = iteration if iteration is not None else getattr(program, "iteration_found", None)
+        if iter_val is None:
+            iter_val = self.last_iteration
+        try:
+            iter_val = int(iter_val)
+        except Exception:
+            iter_val = self.last_iteration
+        self.score_history.append((iter_val, program.id, score))
+        if len(self.score_history) > 50:
+            self.score_history = self.score_history[-50:]
+
+    def _is_stagnant(self) -> bool:
+        if self.best_program is None or self.best_score == float("-inf"):
+            return False
+        if self._meaningful_improvement_count == 0:
+            return True
+        if self.best_score > self.last_meaningful_best_score + 1e-9:
+            return False
+        last_iter = self.last_meaningful_improvement_iteration or 0
+        return (self.last_iteration or 0) - last_iter >= 2
+
+    def add(self, program: EvolvedProgram, iteration: Optional[int] = None, **kwargs: Any) -> str:
+        if iteration == 0 or getattr(program, "iteration_found", None) == 0:
+            self.initial_program = program
+
+        self.programs[program.id] = program
+
+        iter_val = iteration if iteration is not None else getattr(program, "iteration_found", None)
+        if iter_val is not None:
+            try:
+                self.last_iteration = max(self.last_iteration, int(iter_val))
+            except Exception:
+                pass
+
+        self._record_score(program, iteration)
+
+        score = self._score(program)
+        if self.best_program is None or score > self.best_score:
+            previous_best = self.best_score if self.best_program is not None else float("-inf")
+            improvement = score - previous_best
+            if self.best_program is not None and improvement > self._meaningful_threshold(self.best_score):
+                self._meaningful_improvement_count += 1
+                self.last_meaningful_best_score = score
+                self.last_meaningful_improvement_iteration = iter_val if iter_val is not None else self.last_iteration
+            self.best_score = score
+            self.best_program = program
+            self.best_iteration = iter_val if iter_val is not None else self.last_iteration
+
+        parent_id = getattr(program, "parent_id", None)
+        if parent_id:
+            self._parent_counts[parent_id] = self._parent_counts.get(parent_id, 0) + 1
+        context_ids = getattr(program, "other_context_ids", None) or []
+        if context_ids:
+            for cid in context_ids:
+                self._context_counts[cid] = self._context_counts.get(cid, 0) + 1
+
+        if self.config.db_path:
+            self._save_program(program)
+
+        self._update_best_program(program)
+
+        logger.debug(f"Added program {program.id} to the evolve database")
+        return program.id
+
+    def _select_context(self, parent: EvolvedProgram, num_context_programs: Optional[int]) -> List[EvolvedProgram]:
+        if not num_context_programs:
+            return []
+        num = int(num_context_programs)
+        candidates = [p for p in self.programs.values() if p.id != parent.id and self._score(p) > float("-inf")]
+        if not candidates:
+            return []
+
+        context: List[EvolvedProgram] = []
+        seen = {parent.id}
+
+        best = max(candidates, key=lambda p: self._score(p))
+        context.append(best)
+        seen.add(best.id)
+
+        top = sorted(candidates, key=lambda p: self._score(p), reverse=True)[: max(2, min(3, num))]
+        for p in top:
+            if p.id in seen:
+                continue
+            context.append(p)
+            seen.add(p.id)
+            if len(context) >= num:
+                break
+
+        if len(context) < num:
+            recent = None
+            if self.score_history:
+                recent = self.score_history[-1][1]
+            if recent:
+                p = self.programs.get(recent)
+                if p and p.id not in seen and p.id != parent.id:
+                    context.append(p)
+                    seen.add(p.id)
+
+        if len(context) < num:
+            pool = [p for p in candidates if p.id not in seen]
+            if pool:
+                take = min(len(pool), num - len(context))
+                chosen = self.rng.sample(pool, take)
+                context.extend(chosen)
+
+        return context[:num]
+
+    def sample(self, num_context_programs: Optional[int] = 4, **kwargs) -> Tuple[Dict[str, EvolvedProgram], Dict[str, List[EvolvedProgram]]]:
+        candidates = [p for p in self.programs.values() if self._score(p) > float("-inf")]
+        if not candidates:
+            raise ValueError("No candidates available for sampling")
+
+        best = max(candidates, key=lambda p: self._score(p))
+        stagnant = self._is_stagnant()
+
+        if stagnant:
+            parent_label = self.DIVERGE_LABEL
+            top = sorted(candidates, key=lambda p: self._score(p), reverse=True)[:3]
+            pool = [p for p in top if p.id != self._last_parent_id] or top
+            parent = self.rng.choice(pool)
+            context: List[EvolvedProgram] = []
+        else
