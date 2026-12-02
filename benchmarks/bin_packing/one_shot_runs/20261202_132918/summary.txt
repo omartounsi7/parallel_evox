@@ -1,0 +1,31 @@
+attempt            sec  tokens  combined_    uniform    weibull   triplets     staged   heldout
+First Fit                          0.8814     0.9460     0.9540     0.9043     0.7213
+Best Fit                           0.8837     0.9513     0.9581     0.9043     0.7213
+think-off_00        43   11307     0.8837     0.9513     0.9581     0.9043     0.7213    0.8786
+think-off_01        34    9176     0.8837     0.9513     0.9581     0.9043     0.7213    0.8786
+think-off_02        64   16384     0.8837     0.9513     0.9581     0.9043     0.7213    0.8786
+think-off_03        40   10085     0.8837     0.9513     0.9581     0.9043     0.7213    0.8786
+think-off_04        65   16384   FAILED: 'no code block defining priority'
+think-off_05        59   15551     0.8837     0.9513     0.9581     0.9043     0.7213    0.8786
+think-off_06        62   16384     0.8837     0.9513     0.9581     0.9043     0.7213    0.8786
+think-off_07        15    3856     0.8837     0.9513     0.9581     0.9043     0.7213    0.8786
+think-off_08        44   11084     0.8837     0.9513     0.9581     0.9043     0.7213    0.8786
+think-off_09        62   16384     0.8837     0.9513     0.9581     0.9043     0.7213    0.8786
+think-on_00         65   16270     0.8837     0.9513     0.9581     0.9043     0.7213    0.8786
+think-on_01         66   16384   FAILED: 'no code block defining priority'
+think-on_02         62   16384   FAILED: 'no code block defining priority'
+think-on_03         65   16384   FAILED: 'no code block defining priority'
+think-on_04         62   16384   FAILED: 'no code block defining priority'
+think-on_05         61   16227     0.8837     0.9513     0.9581     0.9043     0.7213    0.8786
+think-on_06         66   16384   FAILED: 'no code block defining priority'
+think-on_07         50   13234     0.8837     0.9513     0.9581     0.9043     0.7213    0.8786
+think-on_08         66   16384   FAILED: 'no code block defining priority'
+think-on_09         62   16384   FAILED: 'no code block defining priority'
+
+think=off: 9/10 valid
+  combined: mean 0.8837, best 0.8837; beat Best Fit: 0; mean time 49s
+  best per family: uniform 0.9513, weibull 0.9581, triplets 0.9043, staged 0.7213
+
+think=on: 3/10 valid
+  combined: mean 0.8837, best 0.8837; beat Best Fit: 0; mean time 63s
+  best per family: uniform 0.9513, weibull 0.9581, triplets 0.9043, staged 0.7213
