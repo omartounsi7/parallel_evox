@@ -1,0 +1,69 @@
+# Bin-packing suite: evolve an online bin-packing priority function.
+# Parallel EvoX (K = 3): the same as config.yaml, with three strategies active at once.
+# Usage: skydiscover optimize initial_program.py evaluator.py -c config_parallel.yaml
+language: python
+# Full rewrites: in the Test 2 pilot, 6 of 20 diff attempts were unusable.
+diff_based_generation: false
+max_iterations: 100
+checkpoint_interval: 10
+max_solution_length: 20000
+
+llm:
+  api_base: http://localhost:11434/v1
+  models:
+    - name: "ollama/flint"
+      weight: 1.0
+  temperature: 0.7
+  # Flint thinks by default on Ollama's OpenAI-compatible endpoint; turn it off
+  # (Test 1: with thinking on, 7/10 replies ran out of tokens before any code).
+  reasoning_effort: "none"
+  # Ollama loads Flint with a 32768-token context: leave room for the prompt.
+  max_tokens: 24576
+  timeout: 900
+
+search:
+  type: "evox"
+  # Run EvoX's strategy evolution on the same local model (otherwise gpt-5).
+  share_llm: true
+  # Strategy switch after this many stagnant iterations (EvoX default: 10% of
+  # max_iterations). Pinned so short pilot runs behave like 100-iteration runs.
+  switch_interval: 10
+  # Parallel EvoX: three search strategies active at once, sharing the pool, taking turns
+  num_strategies: 3
+  scheduler: round_robin
+  database:
+    auto_generate_variation_operators: true
+
+prompt:
+  system_message: |-
+    You are an expert in online algorithms and combinatorial optimization.
+    Only change code within EVOLVE-BLOCK-START and EVOLVE-BLOCK-END.
+
+    **TASK:** Improve the `priority(item, bins)` function used for ONLINE bin packing.
+    Items arrive one at a time and must be placed immediately and permanently. For each
+    arriving item, `priority` is called with:
+    - `item`: the item's size as a fraction of the bin capacity, in (0, 1].
+    - `bins`: a numpy array with the remaining space (fraction of capacity) of every open
+      bin that can fit the item, in the order the bins were opened, followed by one fresh
+      empty bin (value 1.0). Choosing the last entry opens a new bin.
+    It must return a numpy array of the same shape with finite scores; the item goes to the
+    entry with the highest score (ties go to the earliest entry). The function sees no
+    other information and should not keep state between calls.
+
+    **GOAL:** use as few bins as possible. The score of an instance is
+    lower_bound / bins_used (1.0 is perfect), where lower_bound = ceil(total size / capacity).
+    The combined score is the mean over four instance families (each also reported as its
+    own metric):
+    - uniform: 500 items with sizes uniform in about [0.13, 0.67].
+    - weibull: 1000 items with Weibull-distributed sizes (mean about 0.40).
+    - triplets: 300 items with sizes in about [0.25, 0.49].
+    - staged: 500 items with sizes in [0.1, 0.4] arrive first, then 250 items with sizes in
+      [0.5, 0.7].
+    The same function is used for all families, so it must work well on every one of them.
+
+    The starting program is First Fit. Classic alternatives include Best Fit, but much
+    better rules exist. Keep the function fast: it is called once per item.
+
+evaluator:
+  timeout: 120
+  cascade_evaluation: false

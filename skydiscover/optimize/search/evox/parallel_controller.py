@@ -23,9 +23,10 @@ docs/parallel-evox-plan.md (P1 to P12). What this class changes, and only that:
 Everything else is EvoX's own: the solution iteration (``_run_iteration``), the strategy writer
 (``search_controller``, its prompt, its validation, its 3 attempts), the archive, the variation
 operator labels, the files under ``search/``. Strategies are written while the run waits, one
-at a time, at most one per pass (P11), never on the run's last iteration. An empty slot is
-filled only while no strategy is in warm-up; a stagnated strategy is replaced at once, so that
-about one strategy is written per W iterations, as with K = 1.
+at a time, at most one per pass (P11), never on the run's last iteration. While a slot is
+empty, it is filled once no strategy is in warm-up, and no strategy is replaced; once all K
+are filled, a stagnated strategy is replaced at once, so that about one strategy is written
+per W iterations, as with K = 1.
 """
 
 import json
@@ -258,16 +259,19 @@ class ParallelCoEvolutionController(CoEvolutionController):
     # ------------------------------------------------------------------
 
     async def _manage_slots(self, solution_iter: int) -> None:
-        """After a pass: fill an empty slot (P5), else replace a stagnated strategy (P6); at
-        most one strategy written per pass. A slot is filled only while no strategy is in
-        warm-up, so that new strategies arrive one at a time."""
+        """After a pass: fill an empty slot (P5), or, once every slot is filled, replace a
+        stagnated strategy (P6); at most one strategy written per pass. A slot is filled only
+        once no strategy is in warm-up, so that new strategies arrive one at a time."""
         assert self.scheduler is not None
         if not self._meta_llm_available:
             return
         slots = self.portfolio.slots
-        may_fill = solution_iter >= self.next_fill and not self.scheduler.any_in_warm_up(slots)
-        if len(slots) < self.num_strategies and may_fill:
-            await self._fill_slot(solution_iter)
+        if len(slots) < self.num_strategies:
+            # Filling comes first, and no strategy is replaced meanwhile: replacements put
+            # strategies in warm-up, and in the S7 run with Flint they kept one in warm-up at
+            # every pass, so the last slot was never filled
+            if solution_iter >= self.next_fill and not self.scheduler.any_in_warm_up(slots):
+                await self._fill_slot(solution_iter)
             return
         for slot in list(slots):
             if self.judges[slot.strategy_id].stagnated():

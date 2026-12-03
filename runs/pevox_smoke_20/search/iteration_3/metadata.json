@@ -1,0 +1,1675 @@
+{
+  "iteration": 3,
+  "program_id": "2d010231-6661-412c-8107-e42ad827fec8",
+  "score": null,
+  "metrics": {
+    "validity": 1,
+    "combined_score": 0.0,
+    "window_start_iteration": 13,
+    "search_window_start_score": 0.8859436224625133,
+    "search_window_end_score": 0.8859436224625133,
+    "search_horizon": 3
+  },
+  "pending_score": false,
+  "combined_score": 0.0,
+  "is_new_best": false,
+  "start_db_stats": {
+    "previous_programs": [
+      {
+        "id": "300c0129-7397-443b-a37f-9ba458e8f6aa",
+        "solution": "# EVOLVE-BLOCK-START\n\"\"\"Priority function for online bin packing (starting point: First Fit).\"\"\"\n\nimport numpy as np\n\n\ndef priority(item: float, bins: np.ndarray) -> np.ndarray:\n    \"\"\"Score every candidate bin for the arriving item; the highest wins.\n\n    Args:\n        item: size of the arriving item, as a fraction of bin capacity.\n        bins: remaining space of each open bin that can fit the item, in the\n            order the bins were opened, followed by one fresh empty bin\n            (value 1.0). Every entry is >= item.\n\n    Returns:\n        One score per entry of `bins` (same shape, finite values).\n    \"\"\"\n    # First Fit: prefer the bin that was opened earliest.\n    return -np.arange(len(bins), dtype=float)\n\n\n# EVOLVE-BLOCK-END\n",
+        "language": "python",
+        "metrics": {
+          "uniform": 0.945994380559174,
+          "weibull": 0.954020959269192,
+          "triplets": 0.9042939327911318,
+          "staged": 0.7213036551893612,
+          "uniform_excess_pct": 5.709461312284244,
+          "weibull_excess_pct": 4.820056287302897,
+          "triplets_excess_pct": 10.6,
+          "staged_excess_pct": 38.64,
+          "combined_score": 0.8814032319522147,
+          "validity": 1.0,
+          "eval_time": 0.10922884941101074
+        },
+        "iteration_found": 0,
+        "parent_id": null,
+        "other_context_ids": null,
+        "parent_info": null,
+        "context_info": null,
+        "timestamp": 1796260012.3783002,
+        "metadata": {},
+        "artifacts": {},
+        "prompts": null,
+        "generation": 0
+      },
+      {
+        "id": "61157116-6f9d-4b0e-991b-b5424ee84942",
+        "solution": "# EVOLVE-BLOCK-START\n\"\"\"Priority function for online bin packing (Best Fit).\"\"\"\n\nimport numpy as np\n\n\ndef priority(item: float, bins: np.ndarray) -> np.ndarray:\n    \"\"\"Score every candidate bin for the arriving item; the highest wins.\n\n    Uses the Best Fit rule: place the item into the open bin with the smallest\n    remaining capacity that still fits (tightest fit), which minimizes wasted\n    space and keeps the packing dense.\n\n    Args:\n        item: size of the arriving item, as a fraction of bin capacity.\n        bins: remaining space of each open bin that can fit the item, in the\n            order the bins were opened, followed by one fresh empty bin\n            (value 1.0). Every entry is >= item.\n\n    Returns:\n        One score per entry of `bins` (same shape, finite values). The highest\n        score corresponds to the tightest fitting bin; the fresh bin (value 1.0)\n        receives the lowest score and is only chosen when no open bin fits.\n    \"\"\"\n    b = np.asarray(bins, dtype=float)\n    # Higher score = tighter fit = smaller remaining capacity after placement.\n    # For bins that cannot fit the item, use a very low finite score.\n    scores = np.where(b >= item, item - b, -1e9)\n    return scores\n\n# EVOLVE-BLOCK-END",
+        "language": "python",
+        "metrics": {
+          "uniform": 0.9513070411181074,
+          "weibull": 0.9580652753781624,
+          "triplets": 0.9042939327911318,
+          "staged": 0.7213036551893612,
+          "uniform_excess_pct": 5.119141140810221,
+          "weibull_excess_pct": 4.377302178385264,
+          "triplets_excess_pct": 10.6,
+          "staged_excess_pct": 38.64,
+          "combined_score": 0.8837424761191908,
+          "validity": 1.0,
+          "eval_time": 0.12227654457092285
+        },
+        "iteration_found": 1,
+        "parent_id": "300c0129-7397-443b-a37f-9ba458e8f6aa",
+        "other_context_ids": [],
+        "parent_info": [
+          "",
+          "300c0129-7397-443b-a37f-9ba458e8f6aa"
+        ],
+        "context_info": [],
+        "timestamp": 1796260054.721421,
+        "metadata": {
+          "changes": "Full rewrite",
+          "parent_metrics": {
+            "uniform": 0.945994380559174,
+            "weibull": 0.954020959269192,
+            "triplets": 0.9042939327911318,
+            "staged": 0.7213036551893612,
+            "uniform_excess_pct": 5.709461312284244,
+            "weibull_excess_pct": 4.820056287302897,
+            "triplets_excess_pct": 10.6,
+            "staged_excess_pct": 38.64,
+            "combined_score": 0.8814032319522147,
+            "validity": 1.0,
+            "eval_time": 0.10922884941101074
+          },
+          "strategy_id": "d724587f-a09c-483e-8b86-d8a95e3c72e4",
+          "parent_strategy_id": null
+        },
+        "artifacts": {},
+        "prompts": null,
+        "generation": 0
+      },
+      {
+        "id": "06595ab8-0fab-4737-ac1f-809f783452d1",
+        "solution": "# EVOLVE-BLOCK-START\n\"\"\"Priority function for online bin packing.\"\"\"\n\nimport numpy as np\n\n\ndef priority(item: float, bins: np.ndarray) -> np.ndarray:\n    \"\"\"Score every candidate bin for the arriving item; the highest wins.\n\n    Uses a hybrid scoring that blends Best Fit and Worst Fit. The score is\n    computed as `-((b - item) * (1 + item)) + 1.2 * b` for bins that fit, and\n    `-1e9` otherwise. The coefficient `1.2` creates a crossover at `item = 0.2`,\n    so very small items tend to use more spacious bins while larger items use\n    tighter fits.\n\n    Args:\n        item: size of the arriving item, as a fraction of bin capacity.\n        bins: remaining space of each open bin that can fit the item, in the\n            order the bins were opened, followed by one fresh empty bin\n            (value 1.0). Every entry is >= item.\n\n    Returns:\n        One score per entry of `bins` (same shape, finite values). The highest\n        score corresponds to the chosen bin.\n    \"\"\"\n    b = np.asarray(bins, dtype=float)\n    scores = np.full(b.shape, -1e9, dtype=float)\n    fitting = b >= item\n    if np.any(fitting):\n        left = b[fitting] - item\n        scores[fitting] = -left * (1.0 + item) + 1.2 * b[fitting]\n    return scores\n\n# EVOLVE-BLOCK-END",
+        "language": "python",
+        "metrics": {
+          "uniform": 0.9363899261871106,
+          "weibull": 0.9334289699871728,
+          "triplets": 0.9042939327911318,
+          "staged": 0.7627356454152097,
+          "uniform_excess_pct": 6.795731334497816,
+          "weibull_excess_pct": 7.132585724300059,
+          "triplets_excess_pct": 10.6,
+          "staged_excess_pct": 31.119999999999997,
+          "combined_score": 0.8842121185951561,
+          "validity": 1.0,
+          "eval_time": 0.18642139434814453
+        },
+        "iteration_found": 2,
+        "parent_id": "61157116-6f9d-4b0e-991b-b5424ee84942",
+        "other_context_ids": [
+          "300c0129-7397-443b-a37f-9ba458e8f6aa"
+        ],
+        "parent_info": [
+          "",
+          "61157116-6f9d-4b0e-991b-b5424ee84942"
+        ],
+        "context_info": [
+          [
+            "",
+            "300c0129-7397-443b-a37f-9ba458e8f6aa"
+          ]
+        ],
+        "timestamp": 1796260377.5887337,
+        "metadata": {
+          "changes": "Full rewrite",
+          "parent_metrics": {
+            "uniform": 0.9513070411181074,
+            "weibull": 0.9580652753781624,
+            "triplets": 0.9042939327911318,
+            "staged": 0.7213036551893612,
+            "uniform_excess_pct": 5.119141140810221,
+            "weibull_excess_pct": 4.377302178385264,
+            "triplets_excess_pct": 10.6,
+            "staged_excess_pct": 38.64,
+            "combined_score": 0.8837424761191908,
+            "validity": 1.0,
+            "eval_time": 0.12227654457092285
+          },
+          "strategy_id": "d724587f-a09c-483e-8b86-d8a95e3c72e4",
+          "parent_strategy_id": "d724587f-a09c-483e-8b86-d8a95e3c72e4"
+        },
+        "artifacts": {},
+        "prompts": null,
+        "generation": 0
+      },
+      {
+        "id": "4f6808d3-5ab3-45c6-9b50-984be4fda6c6",
+        "solution": "# EVOLVE-BLOCK-START\n\"\"\"Priority function for online bin packing (Best Fit).\"\"\"\n\nimport numpy as np\n\n\ndef priority(item: float, bins: np.ndarray) -> np.ndarray:\n    \"\"\"Score every candidate bin for the arriving item; the highest wins.\n\n    Uses the Best Fit rule: place the item into the open bin with the smallest\n    remaining capacity that still fits (tightest fit), which minimizes wasted\n    space and keeps the packing dense.\n\n    Args:\n        item: size of the arriving item, as a fraction of bin capacity.\n        bins: remaining space of each open bin that can fit the item, in the\n            order the bins were opened, followed by one fresh empty bin\n            (value 1.0). Every entry is >= item.\n\n    Returns:\n        One score per entry of `bins` (same shape, finite values). The highest\n        score corresponds to the tightest fitting bin; the fresh bin (value 1.0)\n        receives the lowest score and is only chosen when no open bin fits.\n    \"\"\"\n    b = np.asarray(bins, dtype=float)\n    # Best Fit: highest score = smallest remaining capacity that still fits.\n    # Non-fitting bins get a very low finite score.\n    scores = np.where(b >= item, item - b, -1e9)\n    return scores\n\n# EVOLVE-BLOCK-END",
+        "language": "python",
+        "metrics": {
+          "uniform": 0.9513070411181074,
+          "weibull": 0.9580652753781624,
+          "triplets": 0.9042939327911318,
+          "staged": 0.7213036551893612,
+          "uniform_excess_pct": 5.119141140810221,
+          "weibull_excess_pct": 4.377302178385264,
+          "triplets_excess_pct": 10.6,
+          "staged_excess_pct": 38.64,
+          "combined_score": 0.8837424761191908,
+          "validity": 1.0,
+          "eval_time": 0.15151023864746094
+        },
+        "iteration_found": 8,
+        "parent_id": "06595ab8-0fab-4737-ac1f-809f783452d1",
+        "other_context_ids": [
+          "61157116-6f9d-4b0e-991b-b5424ee84942",
+          "300c0129-7397-443b-a37f-9ba458e8f6aa"
+        ],
+        "parent_info": [
+          "",
+          "06595ab8-0fab-4737-ac1f-809f783452d1"
+        ],
+        "context_info": [
+          [
+            "",
+            "61157116-6f9d-4b0e-991b-b5424ee84942"
+          ],
+          [
+            "",
+            "300c0129-7397-443b-a37f-9ba458e8f6aa"
+          ]
+        ],
+        "timestamp": 1796260898.1727881,
+        "metadata": {
+          "changes": "Full rewrite",
+          "parent_metrics": {
+            "uniform": 0.9363899261871106,
+            "weibull": 0.9334289699871728,
+            "triplets": 0.9042939327911318,
+            "staged": 0.7627356454152097,
+            "uniform_excess_pct": 6.795731334497816,
+            "weibull_excess_pct": 7.132585724300059,
+            "triplets_excess_pct": 10.6,
+            "staged_excess_pct": 31.119999999999997,
+            "combined_score": 0.8842121185951561,
+            "validity": 1.0,
+            "eval_time": 0.18642139434814453
+          },
+          "strategy_id": "1455bd11-bd09-44c6-a499-096b5202f73b",
+          "parent_strategy_id": "d724587f-a09c-483e-8b86-d8a95e3c72e4"
+        },
+        "artifacts": {},
+        "prompts": null,
+        "generation": 0
+      },
+      {
+        "id": "a9f5c90b-c658-495f-98fa-c15e5b419bf9",
+        "solution": "# EVOLVE-BLOCK-START\n\"\"\"Priority function for online bin packing.\n\nUses a scoring rule that prefers open bins whose leftover after placement is not\ntoo small, to avoid creating unusable fragments. A bonus is given for leftovers\nexceeding half the item size, steering the algorithm away from overly tight fits.\n\"\"\"\n\nimport numpy as np\n\n\ndef priority(item: float, bins: np.ndarray) -> np.ndarray:\n    \"\"\"Score every candidate bin for the arriving item; the highest wins.\n\n    The score is designed to avoid bins that would be left with very small\n    leftover space (below half the item size) by adding a bonus to leftovers\n    above that threshold. This helps prevent fragmentation while still using\n    open bins before opening a new one.\n\n    Args:\n        item: size of the arriving item, as a fraction of bin capacity.\n        bins: remaining space of each open bin that can fit the item, in the\n            order the bins were opened, followed by one fresh empty bin\n            (value 1.0). Every entry is >= item.\n\n    Returns:\n        One score per entry of `bins` (same shape, finite values). The highest\n        score corresponds to the preferred bin; ties go to the earliest entry.\n    \"\"\"\n    b = np.asarray(bins, dtype=float)\n    scores = np.full_like(b, -1e9)\n\n    # Fresh bin gets a low score so open bins are preferred when possible.\n    fresh_mask = np.isclose(b, 1.0, atol=1e-9)\n    scores[fresh_mask] = item - 1.0\n\n    # Consider only open bins that can fit the item.\n    fit_mask = (b >= item) & ~fresh_mask\n    if np.any(fit_mask):\n        b_fit = b[fit_mask]\n        leftover = b_fit - item\n        threshold = 0.5 * item\n        # Bonus for leftovers above the threshold; otherwise score = -leftover.\n        score_fit = -leftover + 10.0 * np.maximum(0.0, leftover - threshold)\n        scores[fit_mask] = score_fit\n\n    return scores\n\n# EVOLVE-BLOCK-END",
+        "language": "python",
+        "metrics": {
+          "uniform": 0.8952927532167785,
+          "weibull": 0.9133239792698552,
+          "triplets": 0.9025681525681526,
+          "staged": 0.7200638537132549,
+          "uniform_excess_pct": 11.703257423635923,
+          "weibull_excess_pct": 9.493904003916539,
+          "triplets_excess_pct": 10.8,
+          "staged_excess_pct": 38.88000000000001,
+          "combined_score": 0.8578121846920103,
+          "validity": 1.0,
+          "eval_time": 0.23846769332885742
+        },
+        "iteration_found": 9,
+        "parent_id": "61157116-6f9d-4b0e-991b-b5424ee84942",
+        "other_context_ids": [],
+        "parent_info": [
+          "## IMPORTANT: YOU MUST FOLLOW THE FOLLOWING IN YOUR GENERATION, OTHERWISE THE SOLUTION WILL BE REJECTED.\n\n### Goal\nYou MUST USE a FUNDAMENTALLY DIFFERENT APPROACH to the following code, NOT JUST parameter tweaks or local changes.\nThis may mean using different solver, function, or library, a different algorithm, or a different method entirely; or adding new components that have never been used before.\nYou can replace partial or the entire code if needed (i.e., rewrite a simpler solution from scratch), or build upon / complement it.\nThink through what is needed to achieve a BREAKTHROUGH SCORE.\n\n**Tools Available:**\nYou have access to a list of libraries. Use these tools to your advantage.\n- Choose library functions appropriate to the problem's structure and constraints.\n- Feel free to break from the existing code entirely \u2014 focus on correct library usage for the problem, not on preserving the current code's structure.\n- **Prioritize libraries and functions not already used by the parent program.** Adding new components or changing how existing ones are combined is fine, but prefer approaches that introduce something the parent has never tried.\n\n**CRITICAL: IF A LIBRARY EXISTS FOR AN ALGORITHM, USE IT. DO NOT REIMPLEMENT MANUALLY. SEE THE EXAMPLES BELOW FOR RELEVANT LIBRARIES.**\n\n### Examples\nEXAMPLES OF DIFFERENT approaches (NOT LIMITED TO, PROPOSE YOUR OWN):\n- **Libraries / solvers**: `numpy: argmax, array comparisons \u2194 no other installed solver`; since only numpy is available and no optimization library is installed, the decision reduces to pure scoring logic \u2014 no solver library applies here.\n- **Best Fit / Bottom-Fit variants**: choose the bin with the smallest remaining space that still fits (Best Fit), or the bin whose remaining space is just above the item size with minimal leftover slack (Bottom-Fit), or worst-fit (largest remaining space) \u2014 each is a one-line change to the score function.\n- **Harmonic / diminishing-returns scoring**: score bins by `remaining / item_size` (how many future items of similar size could still fit) or by `remaining^2` weighting smaller remainders more heavily to avoid fragmentation.\n- **Lookahead / estimation heuristics**: score a bin by predicted waste after placing the item, e.g., `remaining - item_size` minus a bonus for aligning with future item size distributions (triplets, uniform, weibull).\n- **First Fit Decreasing style priority**: score bins by `remaining / (item_size + epsilon)` to prefer tighter fits, or by `1 / (remaining + item_size)` to favor bins with less absolute slack.\n\n### Output\nYour solution MUST still be VALID / CORRECT for the same problem. A broken \"creative\" solution is worthless.\n\nFormat:\n1. APPROACH: Describe your different approach.\n2. CODE: Implementation.\n",
+          "61157116-6f9d-4b0e-991b-b5424ee84942"
+        ],
+        "context_info": [],
+        "timestamp": 1796261044.4420607,
+        "metadata": {
+          "changes": "Full rewrite",
+          "parent_metrics": {
+            "uniform": 0.9513070411181074,
+            "weibull": 0.9580652753781624,
+            "triplets": 0.9042939327911318,
+            "staged": 0.7213036551893612,
+            "uniform_excess_pct": 5.119141140810221,
+            "weibull_excess_pct": 4.377302178385264,
+            "triplets_excess_pct": 10.6,
+            "staged_excess_pct": 38.64,
+            "combined_score": 0.8837424761191908,
+            "validity": 1.0,
+            "eval_time": 0.12227654457092285
+          },
+          "strategy_id": "2031be4f-3841-48a2-9216-67cc416be379",
+          "parent_strategy_id": "d724587f-a09c-483e-8b86-d8a95e3c72e4"
+        },
+        "artifacts": {},
+        "prompts": null,
+        "generation": 0
+      },
+      {
+        "id": "31df8ac2-86c3-4a0f-9f7c-0aa93d8450e8",
+        "solution": "# EVOLVE-BLOCK-START\n\"\"\"Priority function for online bin packing.\"\"\"\n\nimport numpy as np\n\n\ndef priority(item: float, bins: np.ndarray) -> np.ndarray:\n    \"\"\"Score every candidate bin for the arriving item; the highest wins.\n\n    Uses a new scoring rule based on a weighted waste penalty combined with a\n    product bonus. For a bin with remaining space ``b`` that fits the item, the\n    score is computed as::\n\n        score = -(b - item) * (1 + item) + ALPHA * b * (1 - item)\n\n    where ``ALPHA = 1.5``. The first term penalizes the immediate waste\n    ``(b - item)`` and grows with the item size, encouraging tight fits for\n    larger items. The second term provides a bonus that scales with the\n    remaining space and the complement of the item size, creating a smooth\n    crossover that favors slightly more spacious bins for small items while\n    still strongly preferring tight fits otherwise.\n\n    Args:\n        item: size of the arriving item, as a fraction of bin capacity.\n        bins: remaining space of each open bin that can fit the item, in the\n            order the bins were opened, followed by one fresh empty bin\n            (value 1.0). Every entry is >= item.\n\n    Returns:\n        One score per entry of `bins` (same shape, finite values). The highest\n        score corresponds to the chosen bin.\n    \"\"\"\n    b = np.asarray(bins, dtype=float)\n    scores = np.full(b.shape, -1e9, dtype=float)\n    fitting = b >= item\n    if np.any(fitting):\n        w = b[fitting] - item\n        scores[fitting] = -w * (1.0 + item) + 1.5 * b[fitting] * (1.0 - item)\n    return scores\n\n# EVOLVE-BLOCK-END",
+        "language": "python",
+        "metrics": {
+          "uniform": 0.9346621810646903,
+          "weibull": 0.9321574898568065,
+          "triplets": 0.9042939327911318,
+          "staged": 0.7726608861374248,
+          "uniform_excess_pct": 6.994273062746904,
+          "weibull_excess_pct": 7.27916158728131,
+          "triplets_excess_pct": 10.6,
+          "staged_excess_pct": 29.440000000000005,
+          "combined_score": 0.8859436224625133,
+          "validity": 1.0,
+          "eval_time": 0.2020108699798584
+        },
+        "iteration_found": 10,
+        "parent_id": "06595ab8-0fab-4737-ac1f-809f783452d1",
+        "other_context_ids": [],
+        "parent_info": [
+          "## IMPORTANT: YOU MUST FOLLOW THE FOLLOWING IN YOUR GENERATION, OTHERWISE THE SOLUTION WILL BE REJECTED.\n\n### Goal\nYou MUST USE a FUNDAMENTALLY DIFFERENT APPROACH to the following code, NOT JUST parameter tweaks or local changes.\nThis may mean using different solver, function, or library, a different algorithm, or a different method entirely; or adding new components that have never been used before.\nYou can replace partial or the entire code if needed (i.e., rewrite a simpler solution from scratch), or build upon / complement it.\nThink through what is needed to achieve a BREAKTHROUGH SCORE.\n\n**Tools Available:**\nYou have access to a list of libraries. Use these tools to your advantage.\n- Choose library functions appropriate to the problem's structure and constraints.\n- Feel free to break from the existing code entirely \u2014 focus on correct library usage for the problem, not on preserving the current code's structure.\n- **Prioritize libraries and functions not already used by the parent program.** Adding new components or changing how existing ones are combined is fine, but prefer approaches that introduce something the parent has never tried.\n\n**CRITICAL: IF A LIBRARY EXISTS FOR AN ALGORITHM, USE IT. DO NOT REIMPLEMENT MANUALLY. SEE THE EXAMPLES BELOW FOR RELEVANT LIBRARIES.**\n\n### Examples\nEXAMPLES OF DIFFERENT approaches (NOT LIMITED TO, PROPOSE YOUR OWN):\n- **Libraries / solvers**: `numpy: argmax, array comparisons \u2194 no other installed solver`; since only numpy is available and no optimization library is installed, the decision reduces to pure scoring logic \u2014 no solver library applies here.\n- **Best Fit / Bottom-Fit variants**: choose the bin with the smallest remaining space that still fits (Best Fit), or the bin whose remaining space is just above the item size with minimal leftover slack (Bottom-Fit), or worst-fit (largest remaining space) \u2014 each is a one-line change to the score function.\n- **Harmonic / diminishing-returns scoring**: score bins by `remaining / item_size` (how many future items of similar size could still fit) or by `remaining^2` weighting smaller remainders more heavily to avoid fragmentation.\n- **Lookahead / estimation heuristics**: score a bin by predicted waste after placing the item, e.g., `remaining - item_size` minus a bonus for aligning with future item size distributions (triplets, uniform, weibull).\n- **First Fit Decreasing style priority**: score bins by `remaining / (item_size + epsilon)` to prefer tighter fits, or by `1 / (remaining + item_size)` to favor bins with less absolute slack.\n\n### Output\nYour solution MUST still be VALID / CORRECT for the same problem. A broken \"creative\" solution is worthless.\n\nFormat:\n1. APPROACH: Describe your different approach.\n2. CODE: Implementation.\n",
+          "06595ab8-0fab-4737-ac1f-809f783452d1"
+        ],
+        "context_info": [],
+        "timestamp": 1796261252.8404288,
+        "metadata": {
+          "changes": "Full rewrite",
+          "parent_metrics": {
+            "uniform": 0.9363899261871106,
+            "weibull": 0.9334289699871728,
+            "triplets": 0.9042939327911318,
+            "staged": 0.7627356454152097,
+            "uniform_excess_pct": 6.795731334497816,
+            "weibull_excess_pct": 7.132585724300059,
+            "triplets_excess_pct": 10.6,
+            "staged_excess_pct": 31.119999999999997,
+            "combined_score": 0.8842121185951561,
+            "validity": 1.0,
+            "eval_time": 0.18642139434814453
+          },
+          "strategy_id": "1455bd11-bd09-44c6-a499-096b5202f73b",
+          "parent_strategy_id": "d724587f-a09c-483e-8b86-d8a95e3c72e4"
+        },
+        "artifacts": {},
+        "prompts": null,
+        "generation": 0
+      },
+      {
+        "id": "c46f503e-13f4-41e1-8bd5-bc7fba95bc90",
+        "solution": "# EVOLVE-BLOCK-START\n\"\"\"Priority function for online bin packing.\"\"\"\n\nimport numpy as np\n\n\ndef priority(item: float, bins: np.ndarray) -> np.ndarray:\n    \"\"\"Score every candidate bin for the arriving item; the highest wins.\n\n    Uses a new scoring rule based on a quadratic waste penalty combined with a\n    reciprocal-capacity bonus. For a bin with remaining space ``b`` that fits the\n    item, the score is computed as::\n\n        score = -(b - item)^2 * (1 + item) + 0.5 * (1 - item) / b\n\n    The first term penalizes the squared immediate waste ``(b - item)`` and grows\n    with the item size, encouraging tight fits. The second term provides a small\n    bonus that depends on the reciprocal of the remaining space, adding a new\n    dimension to the scoring heuristic.\n\n    Args:\n        item: size of the arriving item, as a fraction of bin capacity.\n        bins: remaining space of each open bin that can fit the item, in the\n            order the bins were opened, followed by one fresh empty bin\n            (value 1.0). Every entry is >= item.\n\n    Returns:\n        One score per entry of `bins` (same shape, finite values). The highest\n        score corresponds to the chosen bin.\n    \"\"\"\n    b = np.asarray(bins, dtype=float)\n    scores = np.full(b.shape, -1e9, dtype=float)\n    fitting = b >= item\n    if np.any(fitting):\n        w = b[fitting] - item\n        scores[fitting] = - (w * w) * (1.0 + item) + 0.5 * (1.0 - item) / b[fitting]\n    return scores\n\n# EVOLVE-BLOCK-END",
+        "language": "python",
+        "metrics": {
+          "uniform": 0.9513070411181074,
+          "weibull": 0.9580652753781624,
+          "triplets": 0.9042939327911318,
+          "staged": 0.7213036551893612,
+          "uniform_excess_pct": 5.119141140810221,
+          "weibull_excess_pct": 4.377302178385264,
+          "triplets_excess_pct": 10.6,
+          "staged_excess_pct": 38.64,
+          "combined_score": 0.8837424761191908,
+          "validity": 1.0,
+          "eval_time": 0.16045141220092773
+        },
+        "iteration_found": 12,
+        "parent_id": "31df8ac2-86c3-4a0f-9f7c-0aa93d8450e8",
+        "other_context_ids": [],
+        "parent_info": [
+          "## IMPORTANT: YOU MUST FOLLOW THE FOLLOWING IN YOUR GENERATION, OTHERWISE THE SOLUTION WILL BE REJECTED.\n\n### Goal\nYou MUST USE a FUNDAMENTALLY DIFFERENT APPROACH to the following code, NOT JUST parameter tweaks or local changes.\nThis may mean using different solver, function, or library, a different algorithm, or a different method entirely; or adding new components that have never been used before.\nYou can replace partial or the entire code if needed (i.e., rewrite a simpler solution from scratch), or build upon / complement it.\nThink through what is needed to achieve a BREAKTHROUGH SCORE.\n\n**Tools Available:**\nYou have access to a list of libraries. Use these tools to your advantage.\n- Choose library functions appropriate to the problem's structure and constraints.\n- Feel free to break from the existing code entirely \u2014 focus on correct library usage for the problem, not on preserving the current code's structure.\n- **Prioritize libraries and functions not already used by the parent program.** Adding new components or changing how existing ones are combined is fine, but prefer approaches that introduce something the parent has never tried.\n\n**CRITICAL: IF A LIBRARY EXISTS FOR AN ALGORITHM, USE IT. DO NOT REIMPLEMENT MANUALLY. SEE THE EXAMPLES BELOW FOR RELEVANT LIBRARIES.**\n\n### Examples\nEXAMPLES OF DIFFERENT approaches (NOT LIMITED TO, PROPOSE YOUR OWN):\n- **Libraries / solvers**: `numpy: argmax, array comparisons \u2194 no other installed solver`; since only numpy is available and no optimization library is installed, the decision reduces to pure scoring logic \u2014 no solver library applies here.\n- **Best Fit / Bottom-Fit variants**: choose the bin with the smallest remaining space that still fits (Best Fit), or the bin whose remaining space is just above the item size with minimal leftover slack (Bottom-Fit), or worst-fit (largest remaining space) \u2014 each is a one-line change to the score function.\n- **Harmonic / diminishing-returns scoring**: score bins by `remaining / item_size` (how many future items of similar size could still fit) or by `remaining^2` weighting smaller remainders more heavily to avoid fragmentation.\n- **Lookahead / estimation heuristics**: score a bin by predicted waste after placing the item, e.g., `remaining - item_size` minus a bonus for aligning with future item size distributions (triplets, uniform, weibull).\n- **First Fit Decreasing style priority**: score bins by `remaining / (item_size + epsilon)` to prefer tighter fits, or by `1 / (remaining + item_size)` to favor bins with less absolute slack.\n\n### Output\nYour solution MUST still be VALID / CORRECT for the same problem. A broken \"creative\" solution is worthless.\n\nFormat:\n1. APPROACH: Describe your different approach.\n2. CODE: Implementation.\n",
+          "31df8ac2-86c3-4a0f-9f7c-0aa93d8450e8"
+        ],
+        "context_info": [],
+        "timestamp": 1796261337.104436,
+        "metadata": {
+          "changes": "Full rewrite",
+          "parent_metrics": {
+            "uniform": 0.9346621810646903,
+            "weibull": 0.9321574898568065,
+            "triplets": 0.9042939327911318,
+            "staged": 0.7726608861374248,
+            "uniform_excess_pct": 6.994273062746904,
+            "weibull_excess_pct": 7.27916158728131,
+            "triplets_excess_pct": 10.6,
+            "staged_excess_pct": 29.440000000000005,
+            "combined_score": 0.8859436224625133,
+            "validity": 1.0,
+            "eval_time": 0.2020108699798584
+          },
+          "strategy_id": "2031be4f-3841-48a2-9216-67cc416be379",
+          "parent_strategy_id": "1455bd11-bd09-44c6-a499-096b5202f73b"
+        },
+        "artifacts": {},
+        "prompts": null,
+        "generation": 0
+      },
+      {
+        "id": "5ad2d134-8046-4827-a297-4ea2f3ddf463",
+        "solution": "# EVOLVE-BLOCK-START\n\"\"\"Priority function for online bin packing.\"\"\"\n\nimport numpy as np\n\n\ndef priority(item: float, bins: np.ndarray) -> np.ndarray:\n    \"\"\"Score every candidate bin for the arriving item; the highest wins.\n\n    Uses a best-fit style scoring rule. For each bin that can fit the item,\n    the score is the negative of the immediate waste (remaining space after\n    placement), scaled by a factor that grows with the item size. Bins that\n    cannot fit receive a very low finite score. The highest score corresponds\n    to the tightest fitting bin, which is the best-fit choice.\n\n    Args:\n        item: size of the arriving item, as a fraction of bin capacity.\n        bins: remaining space of each open bin that can fit the item, in the\n            order the bins were opened, followed by one fresh empty bin\n            (value 1.0). Choosing the last entry opens a new bin.\n\n    Returns:\n        One score per entry of `bins` (same shape, finite values). The highest\n        score corresponds to the chosen bin.\n    \"\"\"\n    b = np.asarray(bins, dtype=float)\n    scores = np.full(b.shape, -1e9, dtype=float)\n    fitting = b >= item\n    if np.any(fitting):\n        wastes = b[fitting] - item\n        scores[fitting] = -wastes * (1.0 + item)\n    return scores\n\n# EVOLVE-BLOCK-END",
+        "language": "python",
+        "metrics": {
+          "uniform": 0.9513070411181074,
+          "weibull": 0.9580652753781624,
+          "triplets": 0.9042939327911318,
+          "staged": 0.7213036551893612,
+          "uniform_excess_pct": 5.119141140810221,
+          "weibull_excess_pct": 4.377302178385264,
+          "triplets_excess_pct": 10.6,
+          "staged_excess_pct": 38.64,
+          "combined_score": 0.8837424761191908,
+          "validity": 1.0,
+          "eval_time": 0.14699983596801758
+        },
+        "iteration_found": 13,
+        "parent_id": "31df8ac2-86c3-4a0f-9f7c-0aa93d8450e8",
+        "other_context_ids": [],
+        "parent_info": [
+          "## IMPORTANT: YOU MUST FOLLOW THE FOLLOWING IN YOUR GENERATION, OTHERWISE THE SOLUTION WILL BE REJECTED.\n\n### Goal\nYou should keep the same fundamental approach and algorithm structure.\nDO NOT switch to a different problem formulation.\nFocus on REFINING / EXPLOITING the current approach: better inputs, additional polish, etc.\nThink through what is needed to SQUEEZE the last few percent of performance.\nUse sufficient computational budget for refinement.\n\n**Tools Available:**\nYou have access to a list of libraries. Use these tools to your advantage.\n- Choose library functions appropriate to the problem's structure and constraints.\n- Feel free to break from the existing code entirely \u2014 focus on correct library usage for the problem, not on preserving the current code's structure.\n\n**CRITICAL: IF A LIBRARY EXISTS FOR AN ALGORITHM, USE IT. DO NOT REIMPLEMENT MANUALLY. SEE THE EXAMPLES BELOW FOR RELEVANT LIBRARIES.**\n\n### Examples\nREFINEMENT strategies examples:\n- **Libraries / tools**: `numpy: argmax, array comparisons` \u2194 no additional installed refinement library.\n- **Hyperparameter tuning**: tune the scoring formula constants (e.g., slack penalty weights, exponent on remaining space) via grid search over a small parameter set.\n- **Post-processing / polish**: after all items are placed, run a local re-binning pass (e.g., best-fit re-sorting) to reduce bin count without changing online decisions.\n- **Solver tolerances / convergence**: if using iterative scoring heuristics, adjust iteration or relaxation counts in the scoring computation.\n- **Multi-objective weights / tradeoff balancing**: adjust the balance between minimizing waste vs. avoiding new bins in the priority score.\n\n### Output\nYour solution MUST still be VALID / CORRECT for the same problem. A broken solution is worthless.\n\nFormat:\n1. REFINEMENT: Describe what you are refining.\n2. CODE: Implementation with refinement.\n",
+          "31df8ac2-86c3-4a0f-9f7c-0aa93d8450e8"
+        ],
+        "context_info": [],
+        "timestamp": 1796261488.84913,
+        "metadata": {
+          "changes": "Full rewrite",
+          "parent_metrics": {
+            "uniform": 0.9346621810646903,
+            "weibull": 0.9321574898568065,
+            "triplets": 0.9042939327911318,
+            "staged": 0.7726608861374248,
+            "uniform_excess_pct": 6.994273062746904,
+            "weibull_excess_pct": 7.27916158728131,
+            "triplets_excess_pct": 10.6,
+            "staged_excess_pct": 29.440000000000005,
+            "combined_score": 0.8859436224625133,
+            "validity": 1.0,
+            "eval_time": 0.2020108699798584
+          },
+          "strategy_id": "1455bd11-bd09-44c6-a499-096b5202f73b",
+          "parent_strategy_id": "1455bd11-bd09-44c6-a499-096b5202f73b"
+        },
+        "artifacts": {},
+        "prompts": null,
+        "generation": 0
+      }
+    ],
+    "population_size": 8,
+    "solution_score_summary": {
+      "best": 0.8859436224625133,
+      "q75": 0.8840947079761647,
+      "q50": 0.8837424761191908,
+      "q25": 0.8819880429939588,
+      "worst": 0.8578121846920103,
+      "score_tiers": {
+        "top": {
+          "threshold": "score >= 0.8841",
+          "pct_programs": 25.0
+        },
+        "upper_mid": {
+          "threshold": "0.8837 <= score < 0.8841",
+          "pct_programs": 50.0
+        },
+        "lower_mid": {
+          "threshold": "0.8820 <= score < 0.8837",
+          "pct_programs": 0.0
+        },
+        "bottom": {
+          "threshold": "score < 0.8820",
+          "pct_programs": 25.0
+        }
+      },
+      "unique_scores": 5
+    },
+    "avg_solutions_per_parent": 1.75,
+    "top_solution_scores": [
+      0.8859436224625133,
+      0.8842121185951561,
+      0.8837424761191908,
+      0.8837424761191908,
+      0.8837424761191908,
+      0.8837424761191908,
+      0.8814032319522147,
+      0.8578121846920103
+    ],
+    "recent_solution_stats": {
+      "num_recent_iterations": 8,
+      "execution_trace": [
+        {
+          "iteration": 0,
+          "program": [
+            "300c0129-7397-443b-a37f-9ba458e8f6aa",
+            0.8814032319522147
+          ],
+          "parent": null,
+          "context": null
+        },
+        {
+          "iteration": 1,
+          "program": [
+            "61157116-6f9d-4b0e-991b-b5424ee84942",
+            0.8837424761191908
+          ],
+          "parent": [
+            "",
+            "300c0129-7397-443b-a37f-9ba458e8f6aa",
+            0.8814032319522147
+          ],
+          "context": null
+        },
+        {
+          "iteration": 2,
+          "program": [
+            "06595ab8-0fab-4737-ac1f-809f783452d1",
+            0.8842121185951561
+          ],
+          "parent": [
+            "",
+            "61157116-6f9d-4b0e-991b-b5424ee84942",
+            0.8837424761191908
+          ],
+          "context": [
+            [
+              "",
+              "300c0129-7397-443b-a37f-9ba458e8f6aa",
+              0.8814032319522147
+            ]
+          ]
+        },
+        {
+          "iteration": 8,
+          "program": [
+            "4f6808d3-5ab3-45c6-9b50-984be4fda6c6",
+            0.8837424761191908
+          ],
+          "parent": [
+            "",
+            "06595ab8-0fab-4737-ac1f-809f783452d1",
+            0.8842121185951561
+          ],
+          "context": [
+            [
+              "",
+              "61157116-6f9d-4b0e-991b-b5424ee84942",
+              0.8837424761191908
+            ],
+            [
+              "",
+              "300c0129-7397-443b-a37f-9ba458e8f6aa",
+              0.8814032319522147
+            ]
+          ]
+        },
+        {
+          "iteration": 9,
+          "program": [
+            "a9f5c90b-c658-495f-98fa-c15e5b419bf9",
+            0.8578121846920103
+          ],
+          "parent": [
+            "## IMPORTANT: YOU MUST FOLLOW THE FOLLOWING IN YOUR GENERATION, OTHERWISE THE SOLUTION WILL BE REJECTED.\n\n### Goal\nYou MUST USE a FUNDAMENTALLY DIFFERENT APPROACH to the following code, NOT JUST parameter tweaks or local changes.\nThis may mean using different solver, function, or library, a different algorithm, or a different method entirely; or adding new components that have never been used before.\nYou can replace partial or the entire code if needed (i.e., rewrite a simpler solution from scratch), or build upon / complement it.\nThink through what is needed to achieve a BREAKTHROUGH SCORE.\n\n**Tools Available:**\nYou have access to a list of libraries. Use these tools to your advantage.\n- Choose library functions appropriate to the problem's structure and constraints.\n- Feel free to break from the existing code entirely \u2014 focus on correct library usage for the problem, not on preserving the current code's structure.\n- **Prioritize libraries and functions not already used by the parent program.** Adding new components or changing how existing ones are combined is fine, but prefer approaches that introduce something the parent has never tried.\n\n**CRITICAL: IF A LIBRARY EXISTS FOR AN ALGORITHM, USE IT. DO NOT REIMPLEMENT MANUALLY. SEE THE EXAMPLES BELOW FOR RELEVANT LIBRARIES.**\n\n### Examples\nEXAMPLES OF DIFFERENT approaches (NOT LIMITED TO, PROPOSE YOUR OWN):\n- **Libraries / solvers**: `numpy: argmax, array comparisons \u2194 no other installed solver`; since only numpy is available and no optimization library is installed, the decision reduces to pure scoring logic \u2014 no solver library applies here.\n- **Best Fit / Bottom-Fit variants**: choose the bin with the smallest remaining space that still fits (Best Fit), or the bin whose remaining space is just above the item size with minimal leftover slack (Bottom-Fit), or worst-fit (largest remaining space) \u2014 each is a one-line change to the score function.\n- **Harmonic / diminishing-returns scoring**: score bins by `remaining / item_size` (how many future items of similar size could still fit) or by `remaining^2` weighting smaller remainders more heavily to avoid fragmentation.\n- **Lookahead / estimation heuristics**: score a bin by predicted waste after placing the item, e.g., `remaining - item_size` minus a bonus for aligning with future item size distributions (triplets, uniform, weibull).\n- **First Fit Decreasing style priority**: score bins by `remaining / (item_size + epsilon)` to prefer tighter fits, or by `1 / (remaining + item_size)` to favor bins with less absolute slack.\n\n### Output\nYour solution MUST still be VALID / CORRECT for the same problem. A broken \"creative\" solution is worthless.\n\nFormat:\n1. APPROACH: Describe your different approach.\n2. CODE: Implementation.\n",
+            "61157116-6f9d-4b0e-991b-b5424ee84942",
+            0.8837424761191908
+          ],
+          "context": null
+        },
+        {
+          "iteration": 10,
+          "program": [
+            "31df8ac2-86c3-4a0f-9f7c-0aa93d8450e8",
+            0.8859436224625133
+          ],
+          "parent": [
+            "## IMPORTANT: YOU MUST FOLLOW THE FOLLOWING IN YOUR GENERATION, OTHERWISE THE SOLUTION WILL BE REJECTED.\n\n### Goal\nYou MUST USE a FUNDAMENTALLY DIFFERENT APPROACH to the following code, NOT JUST parameter tweaks or local changes.\nThis may mean using different solver, function, or library, a different algorithm, or a different method entirely; or adding new components that have never been used before.\nYou can replace partial or the entire code if needed (i.e., rewrite a simpler solution from scratch), or build upon / complement it.\nThink through what is needed to achieve a BREAKTHROUGH SCORE.\n\n**Tools Available:**\nYou have access to a list of libraries. Use these tools to your advantage.\n- Choose library functions appropriate to the problem's structure and constraints.\n- Feel free to break from the existing code entirely \u2014 focus on correct library usage for the problem, not on preserving the current code's structure.\n- **Prioritize libraries and functions not already used by the parent program.** Adding new components or changing how existing ones are combined is fine, but prefer approaches that introduce something the parent has never tried.\n\n**CRITICAL: IF A LIBRARY EXISTS FOR AN ALGORITHM, USE IT. DO NOT REIMPLEMENT MANUALLY. SEE THE EXAMPLES BELOW FOR RELEVANT LIBRARIES.**\n\n### Examples\nEXAMPLES OF DIFFERENT approaches (NOT LIMITED TO, PROPOSE YOUR OWN):\n- **Libraries / solvers**: `numpy: argmax, array comparisons \u2194 no other installed solver`; since only numpy is available and no optimization library is installed, the decision reduces to pure scoring logic \u2014 no solver library applies here.\n- **Best Fit / Bottom-Fit variants**: choose the bin with the smallest remaining space that still fits (Best Fit), or the bin whose remaining space is just above the item size with minimal leftover slack (Bottom-Fit), or worst-fit (largest remaining space) \u2014 each is a one-line change to the score function.\n- **Harmonic / diminishing-returns scoring**: score bins by `remaining / item_size` (how many future items of similar size could still fit) or by `remaining^2` weighting smaller remainders more heavily to avoid fragmentation.\n- **Lookahead / estimation heuristics**: score a bin by predicted waste after placing the item, e.g., `remaining - item_size` minus a bonus for aligning with future item size distributions (triplets, uniform, weibull).\n- **First Fit Decreasing style priority**: score bins by `remaining / (item_size + epsilon)` to prefer tighter fits, or by `1 / (remaining + item_size)` to favor bins with less absolute slack.\n\n### Output\nYour solution MUST still be VALID / CORRECT for the same problem. A broken \"creative\" solution is worthless.\n\nFormat:\n1. APPROACH: Describe your different approach.\n2. CODE: Implementation.\n",
+            "06595ab8-0fab-4737-ac1f-809f783452d1",
+            0.8842121185951561
+          ],
+          "context": null
+        },
+        {
+          "iteration": 12,
+          "program": [
+            "c46f503e-13f4-41e1-8bd5-bc7fba95bc90",
+            0.8837424761191908
+          ],
+          "parent": [
+            "## IMPORTANT: YOU MUST FOLLOW THE FOLLOWING IN YOUR GENERATION, OTHERWISE THE SOLUTION WILL BE REJECTED.\n\n### Goal\nYou MUST USE a FUNDAMENTALLY DIFFERENT APPROACH to the following code, NOT JUST parameter tweaks or local changes.\nThis may mean using different solver, function, or library, a different algorithm, or a different method entirely; or adding new components that have never been used before.\nYou can replace partial or the entire code if needed (i.e., rewrite a simpler solution from scratch), or build upon / complement it.\nThink through what is needed to achieve a BREAKTHROUGH SCORE.\n\n**Tools Available:**\nYou have access to a list of libraries. Use these tools to your advantage.\n- Choose library functions appropriate to the problem's structure and constraints.\n- Feel free to break from the existing code entirely \u2014 focus on correct library usage for the problem, not on preserving the current code's structure.\n- **Prioritize libraries and functions not already used by the parent program.** Adding new components or changing how existing ones are combined is fine, but prefer approaches that introduce something the parent has never tried.\n\n**CRITICAL: IF A LIBRARY EXISTS FOR AN ALGORITHM, USE IT. DO NOT REIMPLEMENT MANUALLY. SEE THE EXAMPLES BELOW FOR RELEVANT LIBRARIES.**\n\n### Examples\nEXAMPLES OF DIFFERENT approaches (NOT LIMITED TO, PROPOSE YOUR OWN):\n- **Libraries / solvers**: `numpy: argmax, array comparisons \u2194 no other installed solver`; since only numpy is available and no optimization library is installed, the decision reduces to pure scoring logic \u2014 no solver library applies here.\n- **Best Fit / Bottom-Fit variants**: choose the bin with the smallest remaining space that still fits (Best Fit), or the bin whose remaining space is just above the item size with minimal leftover slack (Bottom-Fit), or worst-fit (largest remaining space) \u2014 each is a one-line change to the score function.\n- **Harmonic / diminishing-returns scoring**: score bins by `remaining / item_size` (how many future items of similar size could still fit) or by `remaining^2` weighting smaller remainders more heavily to avoid fragmentation.\n- **Lookahead / estimation heuristics**: score a bin by predicted waste after placing the item, e.g., `remaining - item_size` minus a bonus for aligning with future item size distributions (triplets, uniform, weibull).\n- **First Fit Decreasing style priority**: score bins by `remaining / (item_size + epsilon)` to prefer tighter fits, or by `1 / (remaining + item_size)` to favor bins with less absolute slack.\n\n### Output\nYour solution MUST still be VALID / CORRECT for the same problem. A broken \"creative\" solution is worthless.\n\nFormat:\n1. APPROACH: Describe your different approach.\n2. CODE: Implementation.\n",
+            "31df8ac2-86c3-4a0f-9f7c-0aa93d8450e8",
+            0.8859436224625133
+          ],
+          "context": null
+        },
+        {
+          "iteration": 13,
+          "program": [
+            "5ad2d134-8046-4827-a297-4ea2f3ddf463",
+            0.8837424761191908
+          ],
+          "parent": [
+            "## IMPORTANT: YOU MUST FOLLOW THE FOLLOWING IN YOUR GENERATION, OTHERWISE THE SOLUTION WILL BE REJECTED.\n\n### Goal\nYou should keep the same fundamental approach and algorithm structure.\nDO NOT switch to a different problem formulation.\nFocus on REFINING / EXPLOITING the current approach: better inputs, additional polish, etc.\nThink through what is needed to SQUEEZE the last few percent of performance.\nUse sufficient computational budget for refinement.\n\n**Tools Available:**\nYou have access to a list of libraries. Use these tools to your advantage.\n- Choose library functions appropriate to the problem's structure and constraints.\n- Feel free to break from the existing code entirely \u2014 focus on correct library usage for the problem, not on preserving the current code's structure.\n\n**CRITICAL: IF A LIBRARY EXISTS FOR AN ALGORITHM, USE IT. DO NOT REIMPLEMENT MANUALLY. SEE THE EXAMPLES BELOW FOR RELEVANT LIBRARIES.**\n\n### Examples\nREFINEMENT strategies examples:\n- **Libraries / tools**: `numpy: argmax, array comparisons` \u2194 no additional installed refinement library.\n- **Hyperparameter tuning**: tune the scoring formula constants (e.g., slack penalty weights, exponent on remaining space) via grid search over a small parameter set.\n- **Post-processing / polish**: after all items are placed, run a local re-binning pass (e.g., best-fit re-sorting) to reduce bin count without changing online decisions.\n- **Solver tolerances / convergence**: if using iterative scoring heuristics, adjust iteration or relaxation counts in the scoring computation.\n- **Multi-objective weights / tradeoff balancing**: adjust the balance between minimizing waste vs. avoiding new bins in the priority score.\n\n### Output\nYour solution MUST still be VALID / CORRECT for the same problem. A broken solution is worthless.\n\nFormat:\n1. REFINEMENT: Describe what you are refining.\n2. CODE: Implementation with refinement.\n",
+            "31df8ac2-86c3-4a0f-9f7c-0aa93d8450e8",
+            0.8859436224625133
+          ],
+          "context": null
+        }
+      ],
+      "score_trajectory": [
+        0.8814032319522147,
+        0.8837424761191908,
+        0.8842121185951561,
+        0.8837424761191908,
+        0.8578121846920103,
+        0.8859436224625133,
+        0.8837424761191908,
+        0.8837424761191908
+      ],
+      "parent_scores": [
+        null,
+        0.8814032319522147,
+        0.8837424761191908,
+        0.8842121185951561,
+        0.8837424761191908,
+        0.8842121185951561,
+        0.8859436224625133,
+        0.8859436224625133
+      ],
+      "iterations_without_improvement": 13,
+      "improvement_threshold": 0.01,
+      "most_reused_parent_ratio": 0.2857142857142857,
+      "most_reused_parent_score": 0.8837424761191908,
+      "most_reused_context_ratio": 1.0,
+      "most_reused_context_score": 0.8814032319522147
+    }
+  },
+  "end_db_stats": {
+    "previous_programs": [
+      {
+        "id": "300c0129-7397-443b-a37f-9ba458e8f6aa",
+        "solution": "# EVOLVE-BLOCK-START\n\"\"\"Priority function for online bin packing (starting point: First Fit).\"\"\"\n\nimport numpy as np\n\n\ndef priority(item: float, bins: np.ndarray) -> np.ndarray:\n    \"\"\"Score every candidate bin for the arriving item; the highest wins.\n\n    Args:\n        item: size of the arriving item, as a fraction of bin capacity.\n        bins: remaining space of each open bin that can fit the item, in the\n            order the bins were opened, followed by one fresh empty bin\n            (value 1.0). Every entry is >= item.\n\n    Returns:\n        One score per entry of `bins` (same shape, finite values).\n    \"\"\"\n    # First Fit: prefer the bin that was opened earliest.\n    return -np.arange(len(bins), dtype=float)\n\n\n# EVOLVE-BLOCK-END\n",
+        "language": "python",
+        "metrics": {
+          "uniform": 0.945994380559174,
+          "weibull": 0.954020959269192,
+          "triplets": 0.9042939327911318,
+          "staged": 0.7213036551893612,
+          "uniform_excess_pct": 5.709461312284244,
+          "weibull_excess_pct": 4.820056287302897,
+          "triplets_excess_pct": 10.6,
+          "staged_excess_pct": 38.64,
+          "combined_score": 0.8814032319522147,
+          "validity": 1.0,
+          "eval_time": 0.10922884941101074
+        },
+        "iteration_found": 0,
+        "parent_id": null,
+        "other_context_ids": null,
+        "parent_info": null,
+        "context_info": null,
+        "timestamp": 1796260012.3783002,
+        "metadata": {},
+        "artifacts": {},
+        "prompts": null,
+        "generation": 0
+      },
+      {
+        "id": "61157116-6f9d-4b0e-991b-b5424ee84942",
+        "solution": "# EVOLVE-BLOCK-START\n\"\"\"Priority function for online bin packing (Best Fit).\"\"\"\n\nimport numpy as np\n\n\ndef priority(item: float, bins: np.ndarray) -> np.ndarray:\n    \"\"\"Score every candidate bin for the arriving item; the highest wins.\n\n    Uses the Best Fit rule: place the item into the open bin with the smallest\n    remaining capacity that still fits (tightest fit), which minimizes wasted\n    space and keeps the packing dense.\n\n    Args:\n        item: size of the arriving item, as a fraction of bin capacity.\n        bins: remaining space of each open bin that can fit the item, in the\n            order the bins were opened, followed by one fresh empty bin\n            (value 1.0). Every entry is >= item.\n\n    Returns:\n        One score per entry of `bins` (same shape, finite values). The highest\n        score corresponds to the tightest fitting bin; the fresh bin (value 1.0)\n        receives the lowest score and is only chosen when no open bin fits.\n    \"\"\"\n    b = np.asarray(bins, dtype=float)\n    # Higher score = tighter fit = smaller remaining capacity after placement.\n    # For bins that cannot fit the item, use a very low finite score.\n    scores = np.where(b >= item, item - b, -1e9)\n    return scores\n\n# EVOLVE-BLOCK-END",
+        "language": "python",
+        "metrics": {
+          "uniform": 0.9513070411181074,
+          "weibull": 0.9580652753781624,
+          "triplets": 0.9042939327911318,
+          "staged": 0.7213036551893612,
+          "uniform_excess_pct": 5.119141140810221,
+          "weibull_excess_pct": 4.377302178385264,
+          "triplets_excess_pct": 10.6,
+          "staged_excess_pct": 38.64,
+          "combined_score": 0.8837424761191908,
+          "validity": 1.0,
+          "eval_time": 0.12227654457092285
+        },
+        "iteration_found": 1,
+        "parent_id": "300c0129-7397-443b-a37f-9ba458e8f6aa",
+        "other_context_ids": [],
+        "parent_info": [
+          "",
+          "300c0129-7397-443b-a37f-9ba458e8f6aa"
+        ],
+        "context_info": [],
+        "timestamp": 1796260054.721421,
+        "metadata": {
+          "changes": "Full rewrite",
+          "parent_metrics": {
+            "uniform": 0.945994380559174,
+            "weibull": 0.954020959269192,
+            "triplets": 0.9042939327911318,
+            "staged": 0.7213036551893612,
+            "uniform_excess_pct": 5.709461312284244,
+            "weibull_excess_pct": 4.820056287302897,
+            "triplets_excess_pct": 10.6,
+            "staged_excess_pct": 38.64,
+            "combined_score": 0.8814032319522147,
+            "validity": 1.0,
+            "eval_time": 0.10922884941101074
+          },
+          "strategy_id": "d724587f-a09c-483e-8b86-d8a95e3c72e4",
+          "parent_strategy_id": null
+        },
+        "artifacts": {},
+        "prompts": null,
+        "generation": 0
+      },
+      {
+        "id": "06595ab8-0fab-4737-ac1f-809f783452d1",
+        "solution": "# EVOLVE-BLOCK-START\n\"\"\"Priority function for online bin packing.\"\"\"\n\nimport numpy as np\n\n\ndef priority(item: float, bins: np.ndarray) -> np.ndarray:\n    \"\"\"Score every candidate bin for the arriving item; the highest wins.\n\n    Uses a hybrid scoring that blends Best Fit and Worst Fit. The score is\n    computed as `-((b - item) * (1 + item)) + 1.2 * b` for bins that fit, and\n    `-1e9` otherwise. The coefficient `1.2` creates a crossover at `item = 0.2`,\n    so very small items tend to use more spacious bins while larger items use\n    tighter fits.\n\n    Args:\n        item: size of the arriving item, as a fraction of bin capacity.\n        bins: remaining space of each open bin that can fit the item, in the\n            order the bins were opened, followed by one fresh empty bin\n            (value 1.0). Every entry is >= item.\n\n    Returns:\n        One score per entry of `bins` (same shape, finite values). The highest\n        score corresponds to the chosen bin.\n    \"\"\"\n    b = np.asarray(bins, dtype=float)\n    scores = np.full(b.shape, -1e9, dtype=float)\n    fitting = b >= item\n    if np.any(fitting):\n        left = b[fitting] - item\n        scores[fitting] = -left * (1.0 + item) + 1.2 * b[fitting]\n    return scores\n\n# EVOLVE-BLOCK-END",
+        "language": "python",
+        "metrics": {
+          "uniform": 0.9363899261871106,
+          "weibull": 0.9334289699871728,
+          "triplets": 0.9042939327911318,
+          "staged": 0.7627356454152097,
+          "uniform_excess_pct": 6.795731334497816,
+          "weibull_excess_pct": 7.132585724300059,
+          "triplets_excess_pct": 10.6,
+          "staged_excess_pct": 31.119999999999997,
+          "combined_score": 0.8842121185951561,
+          "validity": 1.0,
+          "eval_time": 0.18642139434814453
+        },
+        "iteration_found": 2,
+        "parent_id": "61157116-6f9d-4b0e-991b-b5424ee84942",
+        "other_context_ids": [
+          "300c0129-7397-443b-a37f-9ba458e8f6aa"
+        ],
+        "parent_info": [
+          "",
+          "61157116-6f9d-4b0e-991b-b5424ee84942"
+        ],
+        "context_info": [
+          [
+            "",
+            "300c0129-7397-443b-a37f-9ba458e8f6aa"
+          ]
+        ],
+        "timestamp": 1796260377.5887337,
+        "metadata": {
+          "changes": "Full rewrite",
+          "parent_metrics": {
+            "uniform": 0.9513070411181074,
+            "weibull": 0.9580652753781624,
+            "triplets": 0.9042939327911318,
+            "staged": 0.7213036551893612,
+            "uniform_excess_pct": 5.119141140810221,
+            "weibull_excess_pct": 4.377302178385264,
+            "triplets_excess_pct": 10.6,
+            "staged_excess_pct": 38.64,
+            "combined_score": 0.8837424761191908,
+            "validity": 1.0,
+            "eval_time": 0.12227654457092285
+          },
+          "strategy_id": "d724587f-a09c-483e-8b86-d8a95e3c72e4",
+          "parent_strategy_id": "d724587f-a09c-483e-8b86-d8a95e3c72e4"
+        },
+        "artifacts": {},
+        "prompts": null,
+        "generation": 0
+      },
+      {
+        "id": "4f6808d3-5ab3-45c6-9b50-984be4fda6c6",
+        "solution": "# EVOLVE-BLOCK-START\n\"\"\"Priority function for online bin packing (Best Fit).\"\"\"\n\nimport numpy as np\n\n\ndef priority(item: float, bins: np.ndarray) -> np.ndarray:\n    \"\"\"Score every candidate bin for the arriving item; the highest wins.\n\n    Uses the Best Fit rule: place the item into the open bin with the smallest\n    remaining capacity that still fits (tightest fit), which minimizes wasted\n    space and keeps the packing dense.\n\n    Args:\n        item: size of the arriving item, as a fraction of bin capacity.\n        bins: remaining space of each open bin that can fit the item, in the\n            order the bins were opened, followed by one fresh empty bin\n            (value 1.0). Every entry is >= item.\n\n    Returns:\n        One score per entry of `bins` (same shape, finite values). The highest\n        score corresponds to the tightest fitting bin; the fresh bin (value 1.0)\n        receives the lowest score and is only chosen when no open bin fits.\n    \"\"\"\n    b = np.asarray(bins, dtype=float)\n    # Best Fit: highest score = smallest remaining capacity that still fits.\n    # Non-fitting bins get a very low finite score.\n    scores = np.where(b >= item, item - b, -1e9)\n    return scores\n\n# EVOLVE-BLOCK-END",
+        "language": "python",
+        "metrics": {
+          "uniform": 0.9513070411181074,
+          "weibull": 0.9580652753781624,
+          "triplets": 0.9042939327911318,
+          "staged": 0.7213036551893612,
+          "uniform_excess_pct": 5.119141140810221,
+          "weibull_excess_pct": 4.377302178385264,
+          "triplets_excess_pct": 10.6,
+          "staged_excess_pct": 38.64,
+          "combined_score": 0.8837424761191908,
+          "validity": 1.0,
+          "eval_time": 0.15151023864746094
+        },
+        "iteration_found": 8,
+        "parent_id": "06595ab8-0fab-4737-ac1f-809f783452d1",
+        "other_context_ids": [
+          "61157116-6f9d-4b0e-991b-b5424ee84942",
+          "300c0129-7397-443b-a37f-9ba458e8f6aa"
+        ],
+        "parent_info": [
+          "",
+          "06595ab8-0fab-4737-ac1f-809f783452d1"
+        ],
+        "context_info": [
+          [
+            "",
+            "61157116-6f9d-4b0e-991b-b5424ee84942"
+          ],
+          [
+            "",
+            "300c0129-7397-443b-a37f-9ba458e8f6aa"
+          ]
+        ],
+        "timestamp": 1796260898.1727881,
+        "metadata": {
+          "changes": "Full rewrite",
+          "parent_metrics": {
+            "uniform": 0.9363899261871106,
+            "weibull": 0.9334289699871728,
+            "triplets": 0.9042939327911318,
+            "staged": 0.7627356454152097,
+            "uniform_excess_pct": 6.795731334497816,
+            "weibull_excess_pct": 7.132585724300059,
+            "triplets_excess_pct": 10.6,
+            "staged_excess_pct": 31.119999999999997,
+            "combined_score": 0.8842121185951561,
+            "validity": 1.0,
+            "eval_time": 0.18642139434814453
+          },
+          "strategy_id": "1455bd11-bd09-44c6-a499-096b5202f73b",
+          "parent_strategy_id": "d724587f-a09c-483e-8b86-d8a95e3c72e4"
+        },
+        "artifacts": {},
+        "prompts": null,
+        "generation": 0
+      },
+      {
+        "id": "a9f5c90b-c658-495f-98fa-c15e5b419bf9",
+        "solution": "# EVOLVE-BLOCK-START\n\"\"\"Priority function for online bin packing.\n\nUses a scoring rule that prefers open bins whose leftover after placement is not\ntoo small, to avoid creating unusable fragments. A bonus is given for leftovers\nexceeding half the item size, steering the algorithm away from overly tight fits.\n\"\"\"\n\nimport numpy as np\n\n\ndef priority(item: float, bins: np.ndarray) -> np.ndarray:\n    \"\"\"Score every candidate bin for the arriving item; the highest wins.\n\n    The score is designed to avoid bins that would be left with very small\n    leftover space (below half the item size) by adding a bonus to leftovers\n    above that threshold. This helps prevent fragmentation while still using\n    open bins before opening a new one.\n\n    Args:\n        item: size of the arriving item, as a fraction of bin capacity.\n        bins: remaining space of each open bin that can fit the item, in the\n            order the bins were opened, followed by one fresh empty bin\n            (value 1.0). Every entry is >= item.\n\n    Returns:\n        One score per entry of `bins` (same shape, finite values). The highest\n        score corresponds to the preferred bin; ties go to the earliest entry.\n    \"\"\"\n    b = np.asarray(bins, dtype=float)\n    scores = np.full_like(b, -1e9)\n\n    # Fresh bin gets a low score so open bins are preferred when possible.\n    fresh_mask = np.isclose(b, 1.0, atol=1e-9)\n    scores[fresh_mask] = item - 1.0\n\n    # Consider only open bins that can fit the item.\n    fit_mask = (b >= item) & ~fresh_mask\n    if np.any(fit_mask):\n        b_fit = b[fit_mask]\n        leftover = b_fit - item\n        threshold = 0.5 * item\n        # Bonus for leftovers above the threshold; otherwise score = -leftover.\n        score_fit = -leftover + 10.0 * np.maximum(0.0, leftover - threshold)\n        scores[fit_mask] = score_fit\n\n    return scores\n\n# EVOLVE-BLOCK-END",
+        "language": "python",
+        "metrics": {
+          "uniform": 0.8952927532167785,
+          "weibull": 0.9133239792698552,
+          "triplets": 0.9025681525681526,
+          "staged": 0.7200638537132549,
+          "uniform_excess_pct": 11.703257423635923,
+          "weibull_excess_pct": 9.493904003916539,
+          "triplets_excess_pct": 10.8,
+          "staged_excess_pct": 38.88000000000001,
+          "combined_score": 0.8578121846920103,
+          "validity": 1.0,
+          "eval_time": 0.23846769332885742
+        },
+        "iteration_found": 9,
+        "parent_id": "61157116-6f9d-4b0e-991b-b5424ee84942",
+        "other_context_ids": [],
+        "parent_info": [
+          "## IMPORTANT: YOU MUST FOLLOW THE FOLLOWING IN YOUR GENERATION, OTHERWISE THE SOLUTION WILL BE REJECTED.\n\n### Goal\nYou MUST USE a FUNDAMENTALLY DIFFERENT APPROACH to the following code, NOT JUST parameter tweaks or local changes.\nThis may mean using different solver, function, or library, a different algorithm, or a different method entirely; or adding new components that have never been used before.\nYou can replace partial or the entire code if needed (i.e., rewrite a simpler solution from scratch), or build upon / complement it.\nThink through what is needed to achieve a BREAKTHROUGH SCORE.\n\n**Tools Available:**\nYou have access to a list of libraries. Use these tools to your advantage.\n- Choose library functions appropriate to the problem's structure and constraints.\n- Feel free to break from the existing code entirely \u2014 focus on correct library usage for the problem, not on preserving the current code's structure.\n- **Prioritize libraries and functions not already used by the parent program.** Adding new components or changing how existing ones are combined is fine, but prefer approaches that introduce something the parent has never tried.\n\n**CRITICAL: IF A LIBRARY EXISTS FOR AN ALGORITHM, USE IT. DO NOT REIMPLEMENT MANUALLY. SEE THE EXAMPLES BELOW FOR RELEVANT LIBRARIES.**\n\n### Examples\nEXAMPLES OF DIFFERENT approaches (NOT LIMITED TO, PROPOSE YOUR OWN):\n- **Libraries / solvers**: `numpy: argmax, array comparisons \u2194 no other installed solver`; since only numpy is available and no optimization library is installed, the decision reduces to pure scoring logic \u2014 no solver library applies here.\n- **Best Fit / Bottom-Fit variants**: choose the bin with the smallest remaining space that still fits (Best Fit), or the bin whose remaining space is just above the item size with minimal leftover slack (Bottom-Fit), or worst-fit (largest remaining space) \u2014 each is a one-line change to the score function.\n- **Harmonic / diminishing-returns scoring**: score bins by `remaining / item_size` (how many future items of similar size could still fit) or by `remaining^2` weighting smaller remainders more heavily to avoid fragmentation.\n- **Lookahead / estimation heuristics**: score a bin by predicted waste after placing the item, e.g., `remaining - item_size` minus a bonus for aligning with future item size distributions (triplets, uniform, weibull).\n- **First Fit Decreasing style priority**: score bins by `remaining / (item_size + epsilon)` to prefer tighter fits, or by `1 / (remaining + item_size)` to favor bins with less absolute slack.\n\n### Output\nYour solution MUST still be VALID / CORRECT for the same problem. A broken \"creative\" solution is worthless.\n\nFormat:\n1. APPROACH: Describe your different approach.\n2. CODE: Implementation.\n",
+          "61157116-6f9d-4b0e-991b-b5424ee84942"
+        ],
+        "context_info": [],
+        "timestamp": 1796261044.4420607,
+        "metadata": {
+          "changes": "Full rewrite",
+          "parent_metrics": {
+            "uniform": 0.9513070411181074,
+            "weibull": 0.9580652753781624,
+            "triplets": 0.9042939327911318,
+            "staged": 0.7213036551893612,
+            "uniform_excess_pct": 5.119141140810221,
+            "weibull_excess_pct": 4.377302178385264,
+            "triplets_excess_pct": 10.6,
+            "staged_excess_pct": 38.64,
+            "combined_score": 0.8837424761191908,
+            "validity": 1.0,
+            "eval_time": 0.12227654457092285
+          },
+          "strategy_id": "2031be4f-3841-48a2-9216-67cc416be379",
+          "parent_strategy_id": "d724587f-a09c-483e-8b86-d8a95e3c72e4"
+        },
+        "artifacts": {},
+        "prompts": null,
+        "generation": 0
+      },
+      {
+        "id": "31df8ac2-86c3-4a0f-9f7c-0aa93d8450e8",
+        "solution": "# EVOLVE-BLOCK-START\n\"\"\"Priority function for online bin packing.\"\"\"\n\nimport numpy as np\n\n\ndef priority(item: float, bins: np.ndarray) -> np.ndarray:\n    \"\"\"Score every candidate bin for the arriving item; the highest wins.\n\n    Uses a new scoring rule based on a weighted waste penalty combined with a\n    product bonus. For a bin with remaining space ``b`` that fits the item, the\n    score is computed as::\n\n        score = -(b - item) * (1 + item) + ALPHA * b * (1 - item)\n\n    where ``ALPHA = 1.5``. The first term penalizes the immediate waste\n    ``(b - item)`` and grows with the item size, encouraging tight fits for\n    larger items. The second term provides a bonus that scales with the\n    remaining space and the complement of the item size, creating a smooth\n    crossover that favors slightly more spacious bins for small items while\n    still strongly preferring tight fits otherwise.\n\n    Args:\n        item: size of the arriving item, as a fraction of bin capacity.\n        bins: remaining space of each open bin that can fit the item, in the\n            order the bins were opened, followed by one fresh empty bin\n            (value 1.0). Every entry is >= item.\n\n    Returns:\n        One score per entry of `bins` (same shape, finite values). The highest\n        score corresponds to the chosen bin.\n    \"\"\"\n    b = np.asarray(bins, dtype=float)\n    scores = np.full(b.shape, -1e9, dtype=float)\n    fitting = b >= item\n    if np.any(fitting):\n        w = b[fitting] - item\n        scores[fitting] = -w * (1.0 + item) + 1.5 * b[fitting] * (1.0 - item)\n    return scores\n\n# EVOLVE-BLOCK-END",
+        "language": "python",
+        "metrics": {
+          "uniform": 0.9346621810646903,
+          "weibull": 0.9321574898568065,
+          "triplets": 0.9042939327911318,
+          "staged": 0.7726608861374248,
+          "uniform_excess_pct": 6.994273062746904,
+          "weibull_excess_pct": 7.27916158728131,
+          "triplets_excess_pct": 10.6,
+          "staged_excess_pct": 29.440000000000005,
+          "combined_score": 0.8859436224625133,
+          "validity": 1.0,
+          "eval_time": 0.2020108699798584
+        },
+        "iteration_found": 10,
+        "parent_id": "06595ab8-0fab-4737-ac1f-809f783452d1",
+        "other_context_ids": [],
+        "parent_info": [
+          "## IMPORTANT: YOU MUST FOLLOW THE FOLLOWING IN YOUR GENERATION, OTHERWISE THE SOLUTION WILL BE REJECTED.\n\n### Goal\nYou MUST USE a FUNDAMENTALLY DIFFERENT APPROACH to the following code, NOT JUST parameter tweaks or local changes.\nThis may mean using different solver, function, or library, a different algorithm, or a different method entirely; or adding new components that have never been used before.\nYou can replace partial or the entire code if needed (i.e., rewrite a simpler solution from scratch), or build upon / complement it.\nThink through what is needed to achieve a BREAKTHROUGH SCORE.\n\n**Tools Available:**\nYou have access to a list of libraries. Use these tools to your advantage.\n- Choose library functions appropriate to the problem's structure and constraints.\n- Feel free to break from the existing code entirely \u2014 focus on correct library usage for the problem, not on preserving the current code's structure.\n- **Prioritize libraries and functions not already used by the parent program.** Adding new components or changing how existing ones are combined is fine, but prefer approaches that introduce something the parent has never tried.\n\n**CRITICAL: IF A LIBRARY EXISTS FOR AN ALGORITHM, USE IT. DO NOT REIMPLEMENT MANUALLY. SEE THE EXAMPLES BELOW FOR RELEVANT LIBRARIES.**\n\n### Examples\nEXAMPLES OF DIFFERENT approaches (NOT LIMITED TO, PROPOSE YOUR OWN):\n- **Libraries / solvers**: `numpy: argmax, array comparisons \u2194 no other installed solver`; since only numpy is available and no optimization library is installed, the decision reduces to pure scoring logic \u2014 no solver library applies here.\n- **Best Fit / Bottom-Fit variants**: choose the bin with the smallest remaining space that still fits (Best Fit), or the bin whose remaining space is just above the item size with minimal leftover slack (Bottom-Fit), or worst-fit (largest remaining space) \u2014 each is a one-line change to the score function.\n- **Harmonic / diminishing-returns scoring**: score bins by `remaining / item_size` (how many future items of similar size could still fit) or by `remaining^2` weighting smaller remainders more heavily to avoid fragmentation.\n- **Lookahead / estimation heuristics**: score a bin by predicted waste after placing the item, e.g., `remaining - item_size` minus a bonus for aligning with future item size distributions (triplets, uniform, weibull).\n- **First Fit Decreasing style priority**: score bins by `remaining / (item_size + epsilon)` to prefer tighter fits, or by `1 / (remaining + item_size)` to favor bins with less absolute slack.\n\n### Output\nYour solution MUST still be VALID / CORRECT for the same problem. A broken \"creative\" solution is worthless.\n\nFormat:\n1. APPROACH: Describe your different approach.\n2. CODE: Implementation.\n",
+          "06595ab8-0fab-4737-ac1f-809f783452d1"
+        ],
+        "context_info": [],
+        "timestamp": 1796261252.8404288,
+        "metadata": {
+          "changes": "Full rewrite",
+          "parent_metrics": {
+            "uniform": 0.9363899261871106,
+            "weibull": 0.9334289699871728,
+            "triplets": 0.9042939327911318,
+            "staged": 0.7627356454152097,
+            "uniform_excess_pct": 6.795731334497816,
+            "weibull_excess_pct": 7.132585724300059,
+            "triplets_excess_pct": 10.6,
+            "staged_excess_pct": 31.119999999999997,
+            "combined_score": 0.8842121185951561,
+            "validity": 1.0,
+            "eval_time": 0.18642139434814453
+          },
+          "strategy_id": "1455bd11-bd09-44c6-a499-096b5202f73b",
+          "parent_strategy_id": "d724587f-a09c-483e-8b86-d8a95e3c72e4"
+        },
+        "artifacts": {},
+        "prompts": null,
+        "generation": 0
+      },
+      {
+        "id": "c46f503e-13f4-41e1-8bd5-bc7fba95bc90",
+        "solution": "# EVOLVE-BLOCK-START\n\"\"\"Priority function for online bin packing.\"\"\"\n\nimport numpy as np\n\n\ndef priority(item: float, bins: np.ndarray) -> np.ndarray:\n    \"\"\"Score every candidate bin for the arriving item; the highest wins.\n\n    Uses a new scoring rule based on a quadratic waste penalty combined with a\n    reciprocal-capacity bonus. For a bin with remaining space ``b`` that fits the\n    item, the score is computed as::\n\n        score = -(b - item)^2 * (1 + item) + 0.5 * (1 - item) / b\n\n    The first term penalizes the squared immediate waste ``(b - item)`` and grows\n    with the item size, encouraging tight fits. The second term provides a small\n    bonus that depends on the reciprocal of the remaining space, adding a new\n    dimension to the scoring heuristic.\n\n    Args:\n        item: size of the arriving item, as a fraction of bin capacity.\n        bins: remaining space of each open bin that can fit the item, in the\n            order the bins were opened, followed by one fresh empty bin\n            (value 1.0). Every entry is >= item.\n\n    Returns:\n        One score per entry of `bins` (same shape, finite values). The highest\n        score corresponds to the chosen bin.\n    \"\"\"\n    b = np.asarray(bins, dtype=float)\n    scores = np.full(b.shape, -1e9, dtype=float)\n    fitting = b >= item\n    if np.any(fitting):\n        w = b[fitting] - item\n        scores[fitting] = - (w * w) * (1.0 + item) + 0.5 * (1.0 - item) / b[fitting]\n    return scores\n\n# EVOLVE-BLOCK-END",
+        "language": "python",
+        "metrics": {
+          "uniform": 0.9513070411181074,
+          "weibull": 0.9580652753781624,
+          "triplets": 0.9042939327911318,
+          "staged": 0.7213036551893612,
+          "uniform_excess_pct": 5.119141140810221,
+          "weibull_excess_pct": 4.377302178385264,
+          "triplets_excess_pct": 10.6,
+          "staged_excess_pct": 38.64,
+          "combined_score": 0.8837424761191908,
+          "validity": 1.0,
+          "eval_time": 0.16045141220092773
+        },
+        "iteration_found": 12,
+        "parent_id": "31df8ac2-86c3-4a0f-9f7c-0aa93d8450e8",
+        "other_context_ids": [],
+        "parent_info": [
+          "## IMPORTANT: YOU MUST FOLLOW THE FOLLOWING IN YOUR GENERATION, OTHERWISE THE SOLUTION WILL BE REJECTED.\n\n### Goal\nYou MUST USE a FUNDAMENTALLY DIFFERENT APPROACH to the following code, NOT JUST parameter tweaks or local changes.\nThis may mean using different solver, function, or library, a different algorithm, or a different method entirely; or adding new components that have never been used before.\nYou can replace partial or the entire code if needed (i.e., rewrite a simpler solution from scratch), or build upon / complement it.\nThink through what is needed to achieve a BREAKTHROUGH SCORE.\n\n**Tools Available:**\nYou have access to a list of libraries. Use these tools to your advantage.\n- Choose library functions appropriate to the problem's structure and constraints.\n- Feel free to break from the existing code entirely \u2014 focus on correct library usage for the problem, not on preserving the current code's structure.\n- **Prioritize libraries and functions not already used by the parent program.** Adding new components or changing how existing ones are combined is fine, but prefer approaches that introduce something the parent has never tried.\n\n**CRITICAL: IF A LIBRARY EXISTS FOR AN ALGORITHM, USE IT. DO NOT REIMPLEMENT MANUALLY. SEE THE EXAMPLES BELOW FOR RELEVANT LIBRARIES.**\n\n### Examples\nEXAMPLES OF DIFFERENT approaches (NOT LIMITED TO, PROPOSE YOUR OWN):\n- **Libraries / solvers**: `numpy: argmax, array comparisons \u2194 no other installed solver`; since only numpy is available and no optimization library is installed, the decision reduces to pure scoring logic \u2014 no solver library applies here.\n- **Best Fit / Bottom-Fit variants**: choose the bin with the smallest remaining space that still fits (Best Fit), or the bin whose remaining space is just above the item size with minimal leftover slack (Bottom-Fit), or worst-fit (largest remaining space) \u2014 each is a one-line change to the score function.\n- **Harmonic / diminishing-returns scoring**: score bins by `remaining / item_size` (how many future items of similar size could still fit) or by `remaining^2` weighting smaller remainders more heavily to avoid fragmentation.\n- **Lookahead / estimation heuristics**: score a bin by predicted waste after placing the item, e.g., `remaining - item_size` minus a bonus for aligning with future item size distributions (triplets, uniform, weibull).\n- **First Fit Decreasing style priority**: score bins by `remaining / (item_size + epsilon)` to prefer tighter fits, or by `1 / (remaining + item_size)` to favor bins with less absolute slack.\n\n### Output\nYour solution MUST still be VALID / CORRECT for the same problem. A broken \"creative\" solution is worthless.\n\nFormat:\n1. APPROACH: Describe your different approach.\n2. CODE: Implementation.\n",
+          "31df8ac2-86c3-4a0f-9f7c-0aa93d8450e8"
+        ],
+        "context_info": [],
+        "timestamp": 1796261337.104436,
+        "metadata": {
+          "changes": "Full rewrite",
+          "parent_metrics": {
+            "uniform": 0.9346621810646903,
+            "weibull": 0.9321574898568065,
+            "triplets": 0.9042939327911318,
+            "staged": 0.7726608861374248,
+            "uniform_excess_pct": 6.994273062746904,
+            "weibull_excess_pct": 7.27916158728131,
+            "triplets_excess_pct": 10.6,
+            "staged_excess_pct": 29.440000000000005,
+            "combined_score": 0.8859436224625133,
+            "validity": 1.0,
+            "eval_time": 0.2020108699798584
+          },
+          "strategy_id": "2031be4f-3841-48a2-9216-67cc416be379",
+          "parent_strategy_id": "1455bd11-bd09-44c6-a499-096b5202f73b"
+        },
+        "artifacts": {},
+        "prompts": null,
+        "generation": 0
+      },
+      {
+        "id": "5ad2d134-8046-4827-a297-4ea2f3ddf463",
+        "solution": "# EVOLVE-BLOCK-START\n\"\"\"Priority function for online bin packing.\"\"\"\n\nimport numpy as np\n\n\ndef priority(item: float, bins: np.ndarray) -> np.ndarray:\n    \"\"\"Score every candidate bin for the arriving item; the highest wins.\n\n    Uses a best-fit style scoring rule. For each bin that can fit the item,\n    the score is the negative of the immediate waste (remaining space after\n    placement), scaled by a factor that grows with the item size. Bins that\n    cannot fit receive a very low finite score. The highest score corresponds\n    to the tightest fitting bin, which is the best-fit choice.\n\n    Args:\n        item: size of the arriving item, as a fraction of bin capacity.\n        bins: remaining space of each open bin that can fit the item, in the\n            order the bins were opened, followed by one fresh empty bin\n            (value 1.0). Choosing the last entry opens a new bin.\n\n    Returns:\n        One score per entry of `bins` (same shape, finite values). The highest\n        score corresponds to the chosen bin.\n    \"\"\"\n    b = np.asarray(bins, dtype=float)\n    scores = np.full(b.shape, -1e9, dtype=float)\n    fitting = b >= item\n    if np.any(fitting):\n        wastes = b[fitting] - item\n        scores[fitting] = -wastes * (1.0 + item)\n    return scores\n\n# EVOLVE-BLOCK-END",
+        "language": "python",
+        "metrics": {
+          "uniform": 0.9513070411181074,
+          "weibull": 0.9580652753781624,
+          "triplets": 0.9042939327911318,
+          "staged": 0.7213036551893612,
+          "uniform_excess_pct": 5.119141140810221,
+          "weibull_excess_pct": 4.377302178385264,
+          "triplets_excess_pct": 10.6,
+          "staged_excess_pct": 38.64,
+          "combined_score": 0.8837424761191908,
+          "validity": 1.0,
+          "eval_time": 0.14699983596801758
+        },
+        "iteration_found": 13,
+        "parent_id": "31df8ac2-86c3-4a0f-9f7c-0aa93d8450e8",
+        "other_context_ids": [],
+        "parent_info": [
+          "## IMPORTANT: YOU MUST FOLLOW THE FOLLOWING IN YOUR GENERATION, OTHERWISE THE SOLUTION WILL BE REJECTED.\n\n### Goal\nYou should keep the same fundamental approach and algorithm structure.\nDO NOT switch to a different problem formulation.\nFocus on REFINING / EXPLOITING the current approach: better inputs, additional polish, etc.\nThink through what is needed to SQUEEZE the last few percent of performance.\nUse sufficient computational budget for refinement.\n\n**Tools Available:**\nYou have access to a list of libraries. Use these tools to your advantage.\n- Choose library functions appropriate to the problem's structure and constraints.\n- Feel free to break from the existing code entirely \u2014 focus on correct library usage for the problem, not on preserving the current code's structure.\n\n**CRITICAL: IF A LIBRARY EXISTS FOR AN ALGORITHM, USE IT. DO NOT REIMPLEMENT MANUALLY. SEE THE EXAMPLES BELOW FOR RELEVANT LIBRARIES.**\n\n### Examples\nREFINEMENT strategies examples:\n- **Libraries / tools**: `numpy: argmax, array comparisons` \u2194 no additional installed refinement library.\n- **Hyperparameter tuning**: tune the scoring formula constants (e.g., slack penalty weights, exponent on remaining space) via grid search over a small parameter set.\n- **Post-processing / polish**: after all items are placed, run a local re-binning pass (e.g., best-fit re-sorting) to reduce bin count without changing online decisions.\n- **Solver tolerances / convergence**: if using iterative scoring heuristics, adjust iteration or relaxation counts in the scoring computation.\n- **Multi-objective weights / tradeoff balancing**: adjust the balance between minimizing waste vs. avoiding new bins in the priority score.\n\n### Output\nYour solution MUST still be VALID / CORRECT for the same problem. A broken solution is worthless.\n\nFormat:\n1. REFINEMENT: Describe what you are refining.\n2. CODE: Implementation with refinement.\n",
+          "31df8ac2-86c3-4a0f-9f7c-0aa93d8450e8"
+        ],
+        "context_info": [],
+        "timestamp": 1796261488.84913,
+        "metadata": {
+          "changes": "Full rewrite",
+          "parent_metrics": {
+            "uniform": 0.9346621810646903,
+            "weibull": 0.9321574898568065,
+            "triplets": 0.9042939327911318,
+            "staged": 0.7726608861374248,
+            "uniform_excess_pct": 6.994273062746904,
+            "weibull_excess_pct": 7.27916158728131,
+            "triplets_excess_pct": 10.6,
+            "staged_excess_pct": 29.440000000000005,
+            "combined_score": 0.8859436224625133,
+            "validity": 1.0,
+            "eval_time": 0.2020108699798584
+          },
+          "strategy_id": "1455bd11-bd09-44c6-a499-096b5202f73b",
+          "parent_strategy_id": "1455bd11-bd09-44c6-a499-096b5202f73b"
+        },
+        "artifacts": {},
+        "prompts": null,
+        "generation": 0
+      },
+      {
+        "id": "a4eeedfa-b6db-4880-b563-9776a77cb0bd",
+        "solution": "# EVOLVE-BLOCK-START\n\"\"\"Priority function for online bin packing.\"\"\"\n\nimport numpy as np\n\n\ndef priority(item: float, bins: np.ndarray) -> np.ndarray:\n    \"\"\"Score every candidate bin for the arriving item; the highest wins.\n\n    Uses a new scoring rule based on quadratic waste minimization. For a bin\n    with remaining space ``b`` that fits the item, the score is computed as::\n\n        score = -(b - item) * (1 + (b - item) / item)\n\n    which is equivalent to ``-waste - waste^2 / item``. This heavily penalizes\n    waste and gives a stronger preference to tighter fits, especially for small\n    items. The score is strictly decreasing in the waste, so the bin with the\n    smallest remaining space that still fits the item (Best Fit) is chosen.\n\n    Args:\n        item: size of the arriving item, as a fraction of bin capacity.\n        bins: remaining space of each open bin that can fit the item, in the\n            order the bins were opened, followed by one fresh empty bin\n            (value 1.0). Every entry is >= item.\n\n    Returns:\n        One score per entry of `bins` (same shape, finite values). The highest\n        score corresponds to the chosen bin.\n    \"\"\"\n    b = np.asarray(bins, dtype=float)\n    scores = np.full(b.shape, -1e9, dtype=float)\n    fitting = b >= item\n    if np.any(fitting):\n        waste = b[fitting] - item\n        # Quadratic waste penalty: score = -waste - waste^2 / item\n        scores[fitting] = -waste * (1.0 + waste / (item + 1e-9))\n    return scores\n\n# EVOLVE-BLOCK-END",
+        "language": "python",
+        "metrics": {
+          "uniform": 0.9513070411181074,
+          "weibull": 0.9580652753781624,
+          "triplets": 0.9042939327911318,
+          "staged": 0.7213036551893612,
+          "uniform_excess_pct": 5.119141140810221,
+          "weibull_excess_pct": 4.377302178385264,
+          "triplets_excess_pct": 10.6,
+          "staged_excess_pct": 38.64,
+          "combined_score": 0.8837424761191908,
+          "validity": 1.0,
+          "eval_time": 0.15414977073669434
+        },
+        "iteration_found": 15,
+        "parent_id": "31df8ac2-86c3-4a0f-9f7c-0aa93d8450e8",
+        "other_context_ids": [],
+        "parent_info": [
+          "## IMPORTANT: YOU MUST FOLLOW THE FOLLOWING IN YOUR GENERATION, OTHERWISE THE SOLUTION WILL BE REJECTED.\n\n### Goal\nYou MUST USE a FUNDAMENTALLY DIFFERENT APPROACH to the following code, NOT JUST parameter tweaks or local changes.\nThis may mean using different solver, function, or library, a different algorithm, or a different method entirely; or adding new components that have never been used before.\nYou can replace partial or the entire code if needed (i.e., rewrite a simpler solution from scratch), or build upon / complement it.\nThink through what is needed to achieve a BREAKTHROUGH SCORE.\n\n**Tools Available:**\nYou have access to a list of libraries. Use these tools to your advantage.\n- Choose library functions appropriate to the problem's structure and constraints.\n- Feel free to break from the existing code entirely \u2014 focus on correct library usage for the problem, not on preserving the current code's structure.\n- **Prioritize libraries and functions not already used by the parent program.** Adding new components or changing how existing ones are combined is fine, but prefer approaches that introduce something the parent has never tried.\n\n**CRITICAL: IF A LIBRARY EXISTS FOR AN ALGORITHM, USE IT. DO NOT REIMPLEMENT MANUALLY. SEE THE EXAMPLES BELOW FOR RELEVANT LIBRARIES.**\n\n### Examples\nEXAMPLES OF DIFFERENT approaches (NOT LIMITED TO, PROPOSE YOUR OWN):\n- **Libraries / solvers**: `numpy: argmax, array comparisons \u2194 no other installed solver`; since only numpy is available and no optimization library is installed, the decision reduces to pure scoring logic \u2014 no solver library applies here.\n- **Best Fit / Bottom-Fit variants**: choose the bin with the smallest remaining space that still fits (Best Fit), or the bin whose remaining space is just above the item size with minimal leftover slack (Bottom-Fit), or worst-fit (largest remaining space) \u2014 each is a one-line change to the score function.\n- **Harmonic / diminishing-returns scoring**: score bins by `remaining / item_size` (how many future items of similar size could still fit) or by `remaining^2` weighting smaller remainders more heavily to avoid fragmentation.\n- **Lookahead / estimation heuristics**: score a bin by predicted waste after placing the item, e.g., `remaining - item_size` minus a bonus for aligning with future item size distributions (triplets, uniform, weibull).\n- **First Fit Decreasing style priority**: score bins by `remaining / (item_size + epsilon)` to prefer tighter fits, or by `1 / (remaining + item_size)` to favor bins with less absolute slack.\n\n### Output\nYour solution MUST still be VALID / CORRECT for the same problem. A broken \"creative\" solution is worthless.\n\nFormat:\n1. APPROACH: Describe your different approach.\n2. CODE: Implementation.\n",
+          "31df8ac2-86c3-4a0f-9f7c-0aa93d8450e8"
+        ],
+        "context_info": [],
+        "timestamp": 1796261632.5989664,
+        "metadata": {
+          "changes": "Full rewrite",
+          "parent_metrics": {
+            "uniform": 0.9346621810646903,
+            "weibull": 0.9321574898568065,
+            "triplets": 0.9042939327911318,
+            "staged": 0.7726608861374248,
+            "uniform_excess_pct": 6.994273062746904,
+            "weibull_excess_pct": 7.27916158728131,
+            "triplets_excess_pct": 10.6,
+            "staged_excess_pct": 29.440000000000005,
+            "combined_score": 0.8859436224625133,
+            "validity": 1.0,
+            "eval_time": 0.2020108699798584
+          },
+          "strategy_id": "2031be4f-3841-48a2-9216-67cc416be379",
+          "parent_strategy_id": "1455bd11-bd09-44c6-a499-096b5202f73b"
+        },
+        "artifacts": {},
+        "prompts": null,
+        "generation": 0
+      },
+      {
+        "id": "d60d7c6b-6df7-40e1-8229-5350ed04650e",
+        "solution": "# EVOLVE-BLOCK-START\n\"\"\"Priority function for online bin packing.\"\"\"\n\nimport numpy as np\n\n\ndef priority(item: float, bins: np.ndarray) -> np.ndarray:\n    \"\"\"Score every candidate bin for the arriving item; the highest wins.\n\n    Uses a scoring rule that blends Best Fit with a preference for larger\n    leftover space when the item is small. For a bin with remaining space ``b``\n    that fits the item, the score is computed as::\n\n        score = -waste * (1 + item) + ALPHA * b * (1 - item)\n\n    where ``waste = b - item``. The first term penalizes waste and favors tight\n    fits (Best Fit) for larger items. The second term adds a bonus proportional\n    to the remaining space and the complement of the item size, which becomes\n    significant for small items and encourages the use of more spacious bins\n    to preserve capacity for potential future larger items.\n\n    Args:\n        item: size of the arriving item, as a fraction of bin capacity.\n        bins: remaining space of each open bin that can fit the item, in the\n            order the bins were opened, followed by one fresh empty bin\n            (value 1.0). Every entry is >= item.\n\n    Returns:\n        One score per entry of `bins` (same shape, finite values). The highest\n        score corresponds to the chosen bin.\n    \"\"\"\n    b = np.asarray(bins, dtype=float)\n    waste = b - item\n    scores = -waste * (1.0 + item) + 1.5 * b * (1.0 - item)\n    fitting = b >= item\n    scores[~fitting] = -1e9\n    return scores\n# EVOLVE-BLOCK-END",
+        "language": "python",
+        "metrics": {
+          "uniform": 0.9346621810646903,
+          "weibull": 0.9321574898568065,
+          "triplets": 0.9042939327911318,
+          "staged": 0.7726608861374248,
+          "uniform_excess_pct": 6.994273062746904,
+          "weibull_excess_pct": 7.27916158728131,
+          "triplets_excess_pct": 10.6,
+          "staged_excess_pct": 29.440000000000005,
+          "combined_score": 0.8859436224625133,
+          "validity": 1.0,
+          "eval_time": 0.14194488525390625
+        },
+        "iteration_found": 16,
+        "parent_id": "06595ab8-0fab-4737-ac1f-809f783452d1",
+        "other_context_ids": [
+          "31df8ac2-86c3-4a0f-9f7c-0aa93d8450e8",
+          "a9f5c90b-c658-495f-98fa-c15e5b419bf9",
+          "300c0129-7397-443b-a37f-9ba458e8f6aa",
+          "a4eeedfa-b6db-4880-b563-9776a77cb0bd"
+        ],
+        "parent_info": [
+          "",
+          "06595ab8-0fab-4737-ac1f-809f783452d1"
+        ],
+        "context_info": [
+          [
+            "",
+            "31df8ac2-86c3-4a0f-9f7c-0aa93d8450e8"
+          ],
+          [
+            "",
+            "a9f5c90b-c658-495f-98fa-c15e5b419bf9"
+          ],
+          [
+            "",
+            "300c0129-7397-443b-a37f-9ba458e8f6aa"
+          ],
+          [
+            "",
+            "a4eeedfa-b6db-4880-b563-9776a77cb0bd"
+          ]
+        ],
+        "timestamp": 1796261798.3987625,
+        "metadata": {
+          "changes": "Full rewrite",
+          "parent_metrics": {
+            "uniform": 0.9363899261871106,
+            "weibull": 0.9334289699871728,
+            "triplets": 0.9042939327911318,
+            "staged": 0.7627356454152097,
+            "uniform_excess_pct": 6.795731334497816,
+            "weibull_excess_pct": 7.132585724300059,
+            "triplets_excess_pct": 10.6,
+            "staged_excess_pct": 31.119999999999997,
+            "combined_score": 0.8842121185951561,
+            "validity": 1.0,
+            "eval_time": 0.18642139434814453
+          },
+          "strategy_id": "2d010231-6661-412c-8107-e42ad827fec8",
+          "parent_strategy_id": "d724587f-a09c-483e-8b86-d8a95e3c72e4"
+        },
+        "artifacts": {},
+        "prompts": null,
+        "generation": 0
+      },
+      {
+        "id": "c29b8d36-8e5f-4489-abdb-7903180b19b5",
+        "solution": "# EVOLVE-BLOCK-START\n\"\"\"Priority function for online bin packing.\"\"\"\n\nimport numpy as np\n\n\ndef priority(item: float, bins: np.ndarray) -> np.ndarray:\n    \"\"\"Score every candidate bin for the arriving item; the highest wins.\n\n    For a bin with remaining space ``b`` that fits the item, the score is::\n\n        score = -waste * (1 + item) + b * (1 - item) * (1 - log1p(b + eps))\n\n    where ``waste = b - item``. The first term penalizes waste and favors tight\n    fits. The bonus is now concave via ``log1p``, making it sublinear in ``b`` and\n    thereby reducing the tendency to prefer overly spacious bins, especially for\n    small items.\n\n    Args:\n        item: Size of the arriving item as a fraction of bin capacity.\n        bins: Remaining space of each open bin that can fit the item, in open\n            order, followed by one fresh empty bin (value 1.0).\n\n    Returns:\n        One score per entry of `bins` (same shape, finite values). The highest\n        score corresponds to the chosen bin.\n    \"\"\"\n    b = np.asarray(bins, dtype=float)\n    waste = b - item\n    bonus_factor = 1.0 - np.log1p(b + 1e-9)\n    scores = -waste * (1.0 + item) + b * (1.0 - item) * bonus_factor\n    fitting = b >= item\n    scores[~fitting] = -1e9\n    return scores\n# EVOLVE-BLOCK-END",
+        "language": "python",
+        "metrics": {
+          "uniform": 0.9513070411181074,
+          "weibull": 0.9580652753781624,
+          "triplets": 0.9042939327911318,
+          "staged": 0.7213036551893612,
+          "uniform_excess_pct": 5.119141140810221,
+          "weibull_excess_pct": 4.377302178385264,
+          "triplets_excess_pct": 10.6,
+          "staged_excess_pct": 38.64,
+          "combined_score": 0.8837424761191908,
+          "validity": 1.0,
+          "eval_time": 0.18758702278137207
+        },
+        "iteration_found": 17,
+        "parent_id": "d60d7c6b-6df7-40e1-8229-5350ed04650e",
+        "other_context_ids": [],
+        "parent_info": [
+          "## IMPORTANT: YOU MUST FOLLOW THE FOLLOWING IN YOUR GENERATION, OTHERWISE THE SOLUTION WILL BE REJECTED.\n\n### Goal\nYou MUST USE a FUNDAMENTALLY DIFFERENT APPROACH to the following code, NOT JUST parameter tweaks or local changes.\nThis may mean using different solver, function, or library, a different algorithm, or a different method entirely; or adding new components that have never been used before.\nYou can replace partial or the entire code if needed (i.e., rewrite a simpler solution from scratch), or build upon / complement it.\nThink through what is needed to achieve a BREAKTHROUGH SCORE.\n\n**Tools Available:**\nYou have access to a list of libraries. Use these tools to your advantage.\n- Choose library functions appropriate to the problem's structure and constraints.\n- Feel free to break from the existing code entirely \u2014 focus on correct library usage for the problem, not on preserving the current code's structure.\n- **Prioritize libraries and functions not already used by the parent program.** Adding new components or changing how existing ones are combined is fine, but prefer approaches that introduce something the parent has never tried.\n\n**CRITICAL: IF A LIBRARY EXISTS FOR AN ALGORITHM, USE IT. DO NOT REIMPLEMENT MANUALLY. SEE THE EXAMPLES BELOW FOR RELEVANT LIBRARIES.**\n\n### Examples\nEXAMPLES OF DIFFERENT approaches (NOT LIMITED TO, PROPOSE YOUR OWN):\n- **Libraries / solvers**: `numpy: argmax, array comparisons \u2194 no other installed solver`; since only numpy is available and no optimization library is installed, the decision reduces to pure scoring logic \u2014 no solver library applies here.\n- **Best Fit / Bottom-Fit variants**: choose the bin with the smallest remaining space that still fits (Best Fit), or the bin whose remaining space is just above the item size with minimal leftover slack (Bottom-Fit), or worst-fit (largest remaining space) \u2014 each is a one-line change to the score function.\n- **Harmonic / diminishing-returns scoring**: score bins by `remaining / item_size` (how many future items of similar size could still fit) or by `remaining^2` weighting smaller remainders more heavily to avoid fragmentation.\n- **Lookahead / estimation heuristics**: score a bin by predicted waste after placing the item, e.g., `remaining - item_size` minus a bonus for aligning with future item size distributions (triplets, uniform, weibull).\n- **First Fit Decreasing style priority**: score bins by `remaining / (item_size + epsilon)` to prefer tighter fits, or by `1 / (remaining + item_size)` to favor bins with less absolute slack.\n\n### Output\nYour solution MUST still be VALID / CORRECT for the same problem. A broken \"creative\" solution is worthless.\n\nFormat:\n1. APPROACH: Describe your different approach.\n2. CODE: Implementation.\n",
+          "d60d7c6b-6df7-40e1-8229-5350ed04650e"
+        ],
+        "context_info": [],
+        "timestamp": 1796261862.5794888,
+        "metadata": {
+          "changes": "Full rewrite",
+          "parent_metrics": {
+            "uniform": 0.9346621810646903,
+            "weibull": 0.9321574898568065,
+            "triplets": 0.9042939327911318,
+            "staged": 0.7726608861374248,
+            "uniform_excess_pct": 6.994273062746904,
+            "weibull_excess_pct": 7.27916158728131,
+            "triplets_excess_pct": 10.6,
+            "staged_excess_pct": 29.440000000000005,
+            "combined_score": 0.8859436224625133,
+            "validity": 1.0,
+            "eval_time": 0.14194488525390625
+          },
+          "strategy_id": "a37f89c9-8064-45d0-9702-799dc0ebfd84",
+          "parent_strategy_id": "2d010231-6661-412c-8107-e42ad827fec8"
+        },
+        "artifacts": {},
+        "prompts": null,
+        "generation": 0
+      },
+      {
+        "id": "f674a621-cf90-4195-b3a9-6bd03e77aa80",
+        "solution": "# EVOLVE-BLOCK-START\n\"\"\"Priority function for online bin packing.\"\"\"\n\nimport numpy as np\n\n\ndef priority(item: float, bins: np.ndarray) -> np.ndarray:\n    \"\"\"Score every candidate bin for the arriving item; the highest wins.\n\n    Uses a quadratic waste penalty combined with a size-dependent bonus. For a\n    bin with remaining space ``b`` that fits the item, the score is::\n\n        score = -((b - item) ** 2) * (1 + item) + 0.5 * b * (1 - item)\n\n    The first term penalizes squared immediate waste, strongly favoring tight\n    fits for larger items. The second term adds a bonus proportional to the\n    remaining space and the complement of the item size, which becomes\n    significant for small items and encourages the use of more spacious bins\n    to preserve capacity for future larger items.\n\n    Args:\n        item: size of the arriving item, as a fraction of bin capacity.\n        bins: remaining space of each open bin that can fit the item, in the\n            order the bins were opened, followed by one fresh empty bin\n            (value 1.0). Every entry is >= item.\n\n    Returns:\n        One score per entry of `bins` (same shape, finite values). The highest\n        score corresponds to the chosen bin.\n    \"\"\"\n    b = np.asarray(bins, dtype=float)\n    scores = np.full(b.shape, -1e9, dtype=float)\n    fitting = b >= item\n    if np.any(fitting):\n        b_fit = b[fitting]\n        w = b_fit - item\n        scores[fitting] = - (w * w) * (1.0 + item) + 0.5 * b_fit * (1.0 - item)\n    return scores\n# EVOLVE-BLOCK-END",
+        "language": "python",
+        "metrics": {
+          "uniform": 0.8967588230412135,
+          "weibull": 0.9047692210443442,
+          "triplets": 0.9026258760772036,
+          "staged": 0.7200566108364693,
+          "uniform_excess_pct": 11.514498543378224,
+          "weibull_excess_pct": 10.527194299468205,
+          "triplets_excess_pct": 10.8,
+          "staged_excess_pct": 38.88000000000001,
+          "combined_score": 0.8560526327498077,
+          "validity": 1.0,
+          "eval_time": 0.16155552864074707
+        },
+        "iteration_found": 18,
+        "parent_id": "06595ab8-0fab-4737-ac1f-809f783452d1",
+        "other_context_ids": [
+          "31df8ac2-86c3-4a0f-9f7c-0aa93d8450e8",
+          "a9f5c90b-c658-495f-98fa-c15e5b419bf9",
+          "d60d7c6b-6df7-40e1-8229-5350ed04650e",
+          "c46f503e-13f4-41e1-8bd5-bc7fba95bc90"
+        ],
+        "parent_info": [
+          "",
+          "06595ab8-0fab-4737-ac1f-809f783452d1"
+        ],
+        "context_info": [
+          [
+            "",
+            "31df8ac2-86c3-4a0f-9f7c-0aa93d8450e8"
+          ],
+          [
+            "",
+            "a9f5c90b-c658-495f-98fa-c15e5b419bf9"
+          ],
+          [
+            "",
+            "d60d7c6b-6df7-40e1-8229-5350ed04650e"
+          ],
+          [
+            "",
+            "c46f503e-13f4-41e1-8bd5-bc7fba95bc90"
+          ]
+        ],
+        "timestamp": 1796261918.2981107,
+        "metadata": {
+          "changes": "Full rewrite",
+          "parent_metrics": {
+            "uniform": 0.9363899261871106,
+            "weibull": 0.9334289699871728,
+            "triplets": 0.9042939327911318,
+            "staged": 0.7627356454152097,
+            "uniform_excess_pct": 6.795731334497816,
+            "weibull_excess_pct": 7.132585724300059,
+            "triplets_excess_pct": 10.6,
+            "staged_excess_pct": 31.119999999999997,
+            "combined_score": 0.8842121185951561,
+            "validity": 1.0,
+            "eval_time": 0.18642139434814453
+          },
+          "strategy_id": "2d010231-6661-412c-8107-e42ad827fec8",
+          "parent_strategy_id": "d724587f-a09c-483e-8b86-d8a95e3c72e4"
+        },
+        "artifacts": {},
+        "prompts": null,
+        "generation": 0
+      },
+      {
+        "id": "c290b597-4430-41e8-9996-548bc5c1b51e",
+        "solution": "# EVOLVE-BLOCK-START\n\"\"\"Priority function for online bin packing.\"\"\"\n\nimport numpy as np\n\n\ndef priority(item: float, bins: np.ndarray) -> np.ndarray:\n    \"\"\"Score every candidate bin for the arriving item; the highest wins.\n\n    Uses a quadratic scoring rule with a target leftover. For a bin with\n    remaining space ``b`` that fits the item, the leftover after placement is\n    ``w = b - item``. The score is computed as::\n\n        score = -((w - 0.5 * item) ** 2) - 0.5 * w\n\n    The quadratic term pulls the leftover toward a preferred target of half the\n    item size, while the linear term strongly penalizes large leftovers (waste).\n    This is fundamentally different from the previous linear waste\u2011based rule:\n    it is no longer a simple decreasing linear function of the leftover, but a\n    concave quadratic that can prefer slightly less\u2011tight fits depending on the\n    item size. Bins that cannot fit the item receive a very low score.\n\n    Args:\n        item: size of the arriving item, as a fraction of bin capacity.\n        bins: remaining space of each open bin that can fit the item, in the\n            order the bins were opened, followed by one fresh empty bin\n            (value 1.0). Every entry is >= item.\n\n    Returns:\n        One score per entry of `bins` (same shape, finite values). The highest\n        score corresponds to the chosen bin.\n    \"\"\"\n    b = np.asarray(bins, dtype=float)\n    scores = np.full(b.shape, -1e9, dtype=float)\n    fitting = b >= item\n    if np.any(fitting):\n        leftover = b[fitting] - item\n        # Quadratic scoring with a target leftover = 0.5 * item.\n        # The quadratic term encourages a preferred leftover, while the linear\n        # term heavily discourages large leftovers (waste).\n        scores[fitting] = -((leftover - 0.5 * item) ** 2) - 0.5 * leftover\n    return scores\n# EVOLVE-BLOCK-END",
+        "language": "python",
+        "metrics": {
+          "uniform": 0.9513070411181074,
+          "weibull": 0.9580652753781624,
+          "triplets": 0.9042939327911318,
+          "staged": 0.7213036551893612,
+          "uniform_excess_pct": 5.119141140810221,
+          "weibull_excess_pct": 4.377302178385264,
+          "triplets_excess_pct": 10.6,
+          "staged_excess_pct": 38.64,
+          "combined_score": 0.8837424761191908,
+          "validity": 1.0,
+          "eval_time": 0.1581892967224121
+        },
+        "iteration_found": 19,
+        "parent_id": "31df8ac2-86c3-4a0f-9f7c-0aa93d8450e8",
+        "other_context_ids": [],
+        "parent_info": [
+          "## IMPORTANT: YOU MUST FOLLOW THE FOLLOWING IN YOUR GENERATION, OTHERWISE THE SOLUTION WILL BE REJECTED.\n\n### Goal\nYou MUST USE a FUNDAMENTALLY DIFFERENT APPROACH to the following code, NOT JUST parameter tweaks or local changes.\nThis may mean using different solver, function, or library, a different algorithm, or a different method entirely; or adding new components that have never been used before.\nYou can replace partial or the entire code if needed (i.e., rewrite a simpler solution from scratch), or build upon / complement it.\nThink through what is needed to achieve a BREAKTHROUGH SCORE.\n\n**Tools Available:**\nYou have access to a list of libraries. Use these tools to your advantage.\n- Choose library functions appropriate to the problem's structure and constraints.\n- Feel free to break from the existing code entirely \u2014 focus on correct library usage for the problem, not on preserving the current code's structure.\n- **Prioritize libraries and functions not already used by the parent program.** Adding new components or changing how existing ones are combined is fine, but prefer approaches that introduce something the parent has never tried.\n\n**CRITICAL: IF A LIBRARY EXISTS FOR AN ALGORITHM, USE IT. DO NOT REIMPLEMENT MANUALLY. SEE THE EXAMPLES BELOW FOR RELEVANT LIBRARIES.**\n\n### Examples\nEXAMPLES OF DIFFERENT approaches (NOT LIMITED TO, PROPOSE YOUR OWN):\n- **Libraries / solvers**: `numpy: argmax, array comparisons \u2194 no other installed solver`; since only numpy is available and no optimization library is installed, the decision reduces to pure scoring logic \u2014 no solver library applies here.\n- **Best Fit / Bottom-Fit variants**: choose the bin with the smallest remaining space that still fits (Best Fit), or the bin whose remaining space is just above the item size with minimal leftover slack (Bottom-Fit), or worst-fit (largest remaining space) \u2014 each is a one-line change to the score function.\n- **Harmonic / diminishing-returns scoring**: score bins by `remaining / item_size` (how many future items of similar size could still fit) or by `remaining^2` weighting smaller remainders more heavily to avoid fragmentation.\n- **Lookahead / estimation heuristics**: score a bin by predicted waste after placing the item, e.g., `remaining - item_size` minus a bonus for aligning with future item size distributions (triplets, uniform, weibull).\n- **First Fit Decreasing style priority**: score bins by `remaining / (item_size + epsilon)` to prefer tighter fits, or by `1 / (remaining + item_size)` to favor bins with less absolute slack.\n\n### Output\nYour solution MUST still be VALID / CORRECT for the same problem. A broken \"creative\" solution is worthless.\n\nFormat:\n1. APPROACH: Describe your different approach.\n2. CODE: Implementation.\n",
+          "31df8ac2-86c3-4a0f-9f7c-0aa93d8450e8"
+        ],
+        "context_info": [],
+        "timestamp": 1796261996.3760707,
+        "metadata": {
+          "changes": "Full rewrite",
+          "parent_metrics": {
+            "uniform": 0.9346621810646903,
+            "weibull": 0.9321574898568065,
+            "triplets": 0.9042939327911318,
+            "staged": 0.7726608861374248,
+            "uniform_excess_pct": 6.994273062746904,
+            "weibull_excess_pct": 7.27916158728131,
+            "triplets_excess_pct": 10.6,
+            "staged_excess_pct": 29.440000000000005,
+            "combined_score": 0.8859436224625133,
+            "validity": 1.0,
+            "eval_time": 0.2020108699798584
+          },
+          "strategy_id": "a37f89c9-8064-45d0-9702-799dc0ebfd84",
+          "parent_strategy_id": "1455bd11-bd09-44c6-a499-096b5202f73b"
+        },
+        "artifacts": {},
+        "prompts": null,
+        "generation": 0
+      },
+      {
+        "id": "d58ad407-dbb7-4ec2-96d6-6f4130e801f2",
+        "solution": "# EVOLVE-BLOCK-START\n\"\"\"Priority function for online bin packing.\"\"\"\n\nimport numpy as np\n\n\ndef priority(item: float, bins: np.ndarray) -> np.ndarray:\n    \"\"\"Score every candidate bin for the arriving item; the highest wins.\n\n    For bins that fit the item, the leftover is ``w = b - item``. The score is\n    based on waste ``w`` with a linear penalty, plus an extra penalty for bins\n    whose leftover is below ``0.5`` when the item is small. This discourages\n    leaving very small fragments that are unlikely to be useful for future\n    larger items, while still preferring tight fits for larger items.\n\n    Args:\n        item: size of the arriving item, as a fraction of bin capacity.\n        bins: remaining space of each open bin that can fit the item, in the\n            order the bins were opened, followed by one fresh empty bin\n            (value 1.0). Every entry is >= item.\n\n    Returns:\n        One score per entry of `bins` (same shape, finite values). The highest\n        score corresponds to the chosen bin.\n    \"\"\"\n    b = np.asarray(bins, dtype=float)\n    scores = np.full(b.shape, -1e9, dtype=float)\n    fitting = b >= item\n    if np.any(fitting):\n        bf = b[fitting]\n        w = bf - item\n        if item < 0.35:\n            scores[fitting] = -w * (1.0 + item) - 2.0 * np.maximum(0.0, 0.5 - w) * (1.0 - item)\n        else:\n            scores[fitting] = -w * (1.0 + item)\n    return scores\n# EVOLVE-BLOCK-END",
+        "language": "python",
+        "metrics": {
+          "uniform": 0.8812172772651412,
+          "weibull": 0.8925191835754429,
+          "triplets": 0.900930150930151,
+          "staged": 0.717581650899389,
+          "uniform_excess_pct": 13.480421883260698,
+          "weibull_excess_pct": 12.053475241674033,
+          "triplets_excess_pct": 11.0,
+          "staged_excess_pct": 39.36,
+          "combined_score": 0.8480620656675311,
+          "validity": 1.0,
+          "eval_time": 0.15781664848327637
+        },
+        "iteration_found": 20,
+        "parent_id": "d60d7c6b-6df7-40e1-8229-5350ed04650e",
+        "other_context_ids": [
+          "31df8ac2-86c3-4a0f-9f7c-0aa93d8450e8",
+          "f674a621-cf90-4195-b3a9-6bd03e77aa80",
+          "c290b597-4430-41e8-9996-548bc5c1b51e",
+          "a9f5c90b-c658-495f-98fa-c15e5b419bf9"
+        ],
+        "parent_info": [
+          "",
+          "d60d7c6b-6df7-40e1-8229-5350ed04650e"
+        ],
+        "context_info": [
+          [
+            "",
+            "31df8ac2-86c3-4a0f-9f7c-0aa93d8450e8"
+          ],
+          [
+            "",
+            "f674a621-cf90-4195-b3a9-6bd03e77aa80"
+          ],
+          [
+            "",
+            "c290b597-4430-41e8-9996-548bc5c1b51e"
+          ],
+          [
+            "",
+            "a9f5c90b-c658-495f-98fa-c15e5b419bf9"
+          ]
+        ],
+        "timestamp": 1796262091.696074,
+        "metadata": {
+          "changes": "Full rewrite",
+          "parent_metrics": {
+            "uniform": 0.9346621810646903,
+            "weibull": 0.9321574898568065,
+            "triplets": 0.9042939327911318,
+            "staged": 0.7726608861374248,
+            "uniform_excess_pct": 6.994273062746904,
+            "weibull_excess_pct": 7.27916158728131,
+            "triplets_excess_pct": 10.6,
+            "staged_excess_pct": 29.440000000000005,
+            "combined_score": 0.8859436224625133,
+            "validity": 1.0,
+            "eval_time": 0.14194488525390625
+          },
+          "strategy_id": "2d010231-6661-412c-8107-e42ad827fec8",
+          "parent_strategy_id": "2d010231-6661-412c-8107-e42ad827fec8"
+        },
+        "artifacts": {},
+        "prompts": null,
+        "generation": 0
+      }
+    ],
+    "population_size": 14,
+    "solution_score_summary": {
+      "best": 0.8859436224625133,
+      "q75": 0.883859886738182,
+      "q50": 0.8837424761191908,
+      "q25": 0.8755054701371636,
+      "worst": 0.8480620656675311,
+      "score_tiers": {
+        "top": {
+          "threshold": "score >= 0.8839",
+          "pct_programs": 21.428571428571427
+        },
+        "upper_mid": {
+          "threshold": "0.8837 <= score < 0.8839",
+          "pct_programs": 50.0
+        },
+        "lower_mid": {
+          "threshold": "0.8755 <= score < 0.8837",
+          "pct_programs": 7.142857142857142
+        },
+        "bottom": {
+          "threshold": "score < 0.8755",
+          "pct_programs": 21.428571428571427
+        }
+      },
+      "unique_scores": 7
+    },
+    "avg_solutions_per_parent": 2.6,
+    "top_solution_scores": [
+      0.8859436224625133,
+      0.8859436224625133,
+      0.8842121185951561,
+      0.8837424761191908,
+      0.8837424761191908,
+      0.8837424761191908,
+      0.8837424761191908,
+      0.8837424761191908,
+      0.8837424761191908,
+      0.8837424761191908,
+      0.8814032319522147,
+      0.8578121846920103,
+      0.8560526327498077,
+      0.8480620656675311
+    ],
+    "recent_solution_stats": {
+      "num_recent_iterations": 14,
+      "execution_trace": [
+        {
+          "iteration": 0,
+          "program": [
+            "300c0129-7397-443b-a37f-9ba458e8f6aa",
+            0.8814032319522147
+          ],
+          "parent": null,
+          "context": null
+        },
+        {
+          "iteration": 1,
+          "program": [
+            "61157116-6f9d-4b0e-991b-b5424ee84942",
+            0.8837424761191908
+          ],
+          "parent": [
+            "",
+            "300c0129-7397-443b-a37f-9ba458e8f6aa",
+            0.8814032319522147
+          ],
+          "context": null
+        },
+        {
+          "iteration": 2,
+          "program": [
+            "06595ab8-0fab-4737-ac1f-809f783452d1",
+            0.8842121185951561
+          ],
+          "parent": [
+            "",
+            "61157116-6f9d-4b0e-991b-b5424ee84942",
+            0.8837424761191908
+          ],
+          "context": [
+            [
+              "",
+              "300c0129-7397-443b-a37f-9ba458e8f6aa",
+              0.8814032319522147
+            ]
+          ]
+        },
+        {
+          "iteration": 8,
+          "program": [
+            "4f6808d3-5ab3-45c6-9b50-984be4fda6c6",
+            0.8837424761191908
+          ],
+          "parent": [
+            "",
+            "06595ab8-0fab-4737-ac1f-809f783452d1",
+            0.8842121185951561
+          ],
+          "context": [
+            [
+              "",
+              "61157116-6f9d-4b0e-991b-b5424ee84942",
+              0.8837424761191908
+            ],
+            [
+              "",
+              "300c0129-7397-443b-a37f-9ba458e8f6aa",
+              0.8814032319522147
+            ]
+          ]
+        },
+        {
+          "iteration": 9,
+          "program": [
+            "a9f5c90b-c658-495f-98fa-c15e5b419bf9",
+            0.8578121846920103
+          ],
+          "parent": [
+            "## IMPORTANT: YOU MUST FOLLOW THE FOLLOWING IN YOUR GENERATION, OTHERWISE THE SOLUTION WILL BE REJECTED.\n\n### Goal\nYou MUST USE a FUNDAMENTALLY DIFFERENT APPROACH to the following code, NOT JUST parameter tweaks or local changes.\nThis may mean using different solver, function, or library, a different algorithm, or a different method entirely; or adding new components that have never been used before.\nYou can replace partial or the entire code if needed (i.e., rewrite a simpler solution from scratch), or build upon / complement it.\nThink through what is needed to achieve a BREAKTHROUGH SCORE.\n\n**Tools Available:**\nYou have access to a list of libraries. Use these tools to your advantage.\n- Choose library functions appropriate to the problem's structure and constraints.\n- Feel free to break from the existing code entirely \u2014 focus on correct library usage for the problem, not on preserving the current code's structure.\n- **Prioritize libraries and functions not already used by the parent program.** Adding new components or changing how existing ones are combined is fine, but prefer approaches that introduce something the parent has never tried.\n\n**CRITICAL: IF A LIBRARY EXISTS FOR AN ALGORITHM, USE IT. DO NOT REIMPLEMENT MANUALLY. SEE THE EXAMPLES BELOW FOR RELEVANT LIBRARIES.**\n\n### Examples\nEXAMPLES OF DIFFERENT approaches (NOT LIMITED TO, PROPOSE YOUR OWN):\n- **Libraries / solvers**: `numpy: argmax, array comparisons \u2194 no other installed solver`; since only numpy is available and no optimization library is installed, the decision reduces to pure scoring logic \u2014 no solver library applies here.\n- **Best Fit / Bottom-Fit variants**: choose the bin with the smallest remaining space that still fits (Best Fit), or the bin whose remaining space is just above the item size with minimal leftover slack (Bottom-Fit), or worst-fit (largest remaining space) \u2014 each is a one-line change to the score function.\n- **Harmonic / diminishing-returns scoring**: score bins by `remaining / item_size` (how many future items of similar size could still fit) or by `remaining^2` weighting smaller remainders more heavily to avoid fragmentation.\n- **Lookahead / estimation heuristics**: score a bin by predicted waste after placing the item, e.g., `remaining - item_size` minus a bonus for aligning with future item size distributions (triplets, uniform, weibull).\n- **First Fit Decreasing style priority**: score bins by `remaining / (item_size + epsilon)` to prefer tighter fits, or by `1 / (remaining + item_size)` to favor bins with less absolute slack.\n\n### Output\nYour solution MUST still be VALID / CORRECT for the same problem. A broken \"creative\" solution is worthless.\n\nFormat:\n1. APPROACH: Describe your different approach.\n2. CODE: Implementation.\n",
+            "61157116-6f9d-4b0e-991b-b5424ee84942",
+            0.8837424761191908
+          ],
+          "context": null
+        },
+        {
+          "iteration": 10,
+          "program": [
+            "31df8ac2-86c3-4a0f-9f7c-0aa93d8450e8",
+            0.8859436224625133
+          ],
+          "parent": [
+            "## IMPORTANT: YOU MUST FOLLOW THE FOLLOWING IN YOUR GENERATION, OTHERWISE THE SOLUTION WILL BE REJECTED.\n\n### Goal\nYou MUST USE a FUNDAMENTALLY DIFFERENT APPROACH to the following code, NOT JUST parameter tweaks or local changes.\nThis may mean using different solver, function, or library, a different algorithm, or a different method entirely; or adding new components that have never been used before.\nYou can replace partial or the entire code if needed (i.e., rewrite a simpler solution from scratch), or build upon / complement it.\nThink through what is needed to achieve a BREAKTHROUGH SCORE.\n\n**Tools Available:**\nYou have access to a list of libraries. Use these tools to your advantage.\n- Choose library functions appropriate to the problem's structure and constraints.\n- Feel free to break from the existing code entirely \u2014 focus on correct library usage for the problem, not on preserving the current code's structure.\n- **Prioritize libraries and functions not already used by the parent program.** Adding new components or changing how existing ones are combined is fine, but prefer approaches that introduce something the parent has never tried.\n\n**CRITICAL: IF A LIBRARY EXISTS FOR AN ALGORITHM, USE IT. DO NOT REIMPLEMENT MANUALLY. SEE THE EXAMPLES BELOW FOR RELEVANT LIBRARIES.**\n\n### Examples\nEXAMPLES OF DIFFERENT approaches (NOT LIMITED TO, PROPOSE YOUR OWN):\n- **Libraries / solvers**: `numpy: argmax, array comparisons \u2194 no other installed solver`; since only numpy is available and no optimization library is installed, the decision reduces to pure scoring logic \u2014 no solver library applies here.\n- **Best Fit / Bottom-Fit variants**: choose the bin with the smallest remaining space that still fits (Best Fit), or the bin whose remaining space is just above the item size with minimal leftover slack (Bottom-Fit), or worst-fit (largest remaining space) \u2014 each is a one-line change to the score function.\n- **Harmonic / diminishing-returns scoring**: score bins by `remaining / item_size` (how many future items of similar size could still fit) or by `remaining^2` weighting smaller remainders more heavily to avoid fragmentation.\n- **Lookahead / estimation heuristics**: score a bin by predicted waste after placing the item, e.g., `remaining - item_size` minus a bonus for aligning with future item size distributions (triplets, uniform, weibull).\n- **First Fit Decreasing style priority**: score bins by `remaining / (item_size + epsilon)` to prefer tighter fits, or by `1 / (remaining + item_size)` to favor bins with less absolute slack.\n\n### Output\nYour solution MUST still be VALID / CORRECT for the same problem. A broken \"creative\" solution is worthless.\n\nFormat:\n1. APPROACH: Describe your different approach.\n2. CODE: Implementation.\n",
+            "06595ab8-0fab-4737-ac1f-809f783452d1",
+            0.8842121185951561
+          ],
+          "context": null
+        },
+        {
+          "iteration": 12,
+          "program": [
+            "c46f503e-13f4-41e1-8bd5-bc7fba95bc90",
+            0.8837424761191908
+          ],
+          "parent": [
+            "## IMPORTANT: YOU MUST FOLLOW THE FOLLOWING IN YOUR GENERATION, OTHERWISE THE SOLUTION WILL BE REJECTED.\n\n### Goal\nYou MUST USE a FUNDAMENTALLY DIFFERENT APPROACH to the following code, NOT JUST parameter tweaks or local changes.\nThis may mean using different solver, function, or library, a different algorithm, or a different method entirely; or adding new components that have never been used before.\nYou can replace partial or the entire code if needed (i.e., rewrite a simpler solution from scratch), or build upon / complement it.\nThink through what is needed to achieve a BREAKTHROUGH SCORE.\n\n**Tools Available:**\nYou have access to a list of libraries. Use these tools to your advantage.\n- Choose library functions appropriate to the problem's structure and constraints.\n- Feel free to break from the existing code entirely \u2014 focus on correct library usage for the problem, not on preserving the current code's structure.\n- **Prioritize libraries and functions not already used by the parent program.** Adding new components or changing how existing ones are combined is fine, but prefer approaches that introduce something the parent has never tried.\n\n**CRITICAL: IF A LIBRARY EXISTS FOR AN ALGORITHM, USE IT. DO NOT REIMPLEMENT MANUALLY. SEE THE EXAMPLES BELOW FOR RELEVANT LIBRARIES.**\n\n### Examples\nEXAMPLES OF DIFFERENT approaches (NOT LIMITED TO, PROPOSE YOUR OWN):\n- **Libraries / solvers**: `numpy: argmax, array comparisons \u2194 no other installed solver`; since only numpy is available and no optimization library is installed, the decision reduces to pure scoring logic \u2014 no solver library applies here.\n- **Best Fit / Bottom-Fit variants**: choose the bin with the smallest remaining space that still fits (Best Fit), or the bin whose remaining space is just above the item size with minimal leftover slack (Bottom-Fit), or worst-fit (largest remaining space) \u2014 each is a one-line change to the score function.\n- **Harmonic / diminishing-returns scoring**: score bins by `remaining / item_size` (how many future items of similar size could still fit) or by `remaining^2` weighting smaller remainders more heavily to avoid fragmentation.\n- **Lookahead / estimation heuristics**: score a bin by predicted waste after placing the item, e.g., `remaining - item_size` minus a bonus for aligning with future item size distributions (triplets, uniform, weibull).\n- **First Fit Decreasing style priority**: score bins by `remaining / (item_size + epsilon)` to prefer tighter fits, or by `1 / (remaining + item_size)` to favor bins with less absolute slack.\n\n### Output\nYour solution MUST still be VALID / CORRECT for the same problem. A broken \"creative\" solution is worthless.\n\nFormat:\n1. APPROACH: Describe your different approach.\n2. CODE: Implementation.\n",
+            "31df8ac2-86c3-4a0f-9f7c-0aa93d8450e8",
+            0.8859436224625133
+          ],
+          "context": null
+        },
+        {
+          "iteration": 13,
+          "program": [
+            "5ad2d134-8046-4827-a297-4ea2f3ddf463",
+            0.8837424761191908
+          ],
+          "parent": [
+            "## IMPORTANT: YOU MUST FOLLOW THE FOLLOWING IN YOUR GENERATION, OTHERWISE THE SOLUTION WILL BE REJECTED.\n\n### Goal\nYou should keep the same fundamental approach and algorithm structure.\nDO NOT switch to a different problem formulation.\nFocus on REFINING / EXPLOITING the current approach: better inputs, additional polish, etc.\nThink through what is needed to SQUEEZE the last few percent of performance.\nUse sufficient computational budget for refinement.\n\n**Tools Available:**\nYou have access to a list of libraries. Use these tools to your advantage.\n- Choose library functions appropriate to the problem's structure and constraints.\n- Feel free to break from the existing code entirely \u2014 focus on correct library usage for the problem, not on preserving the current code's structure.\n\n**CRITICAL: IF A LIBRARY EXISTS FOR AN ALGORITHM, USE IT. DO NOT REIMPLEMENT MANUALLY. SEE THE EXAMPLES BELOW FOR RELEVANT LIBRARIES.**\n\n### Examples\nREFINEMENT strategies examples:\n- **Libraries / tools**: `numpy: argmax, array comparisons` \u2194 no additional installed refinement library.\n- **Hyperparameter tuning**: tune the scoring formula constants (e.g., slack penalty weights, exponent on remaining space) via grid search over a small parameter set.\n- **Post-processing / polish**: after all items are placed, run a local re-binning pass (e.g., best-fit re-sorting) to reduce bin count without changing online decisions.\n- **Solver tolerances / convergence**: if using iterative scoring heuristics, adjust iteration or relaxation counts in the scoring computation.\n- **Multi-objective weights / tradeoff balancing**: adjust the balance between minimizing waste vs. avoiding new bins in the priority score.\n\n### Output\nYour solution MUST still be VALID / CORRECT for the same problem. A broken solution is worthless.\n\nFormat:\n1. REFINEMENT: Describe what you are refining.\n2. CODE: Implementation with refinement.\n",
+            "31df8ac2-86c3-4a0f-9f7c-0aa93d8450e8",
+            0.8859436224625133
+          ],
+          "context": null
+        },
+        {
+          "iteration": 15,
+          "program": [
+            "a4eeedfa-b6db-4880-b563-9776a77cb0bd",
+            0.8837424761191908
+          ],
+          "parent": [
+            "## IMPORTANT: YOU MUST FOLLOW THE FOLLOWING IN YOUR GENERATION, OTHERWISE THE SOLUTION WILL BE REJECTED.\n\n### Goal\nYou MUST USE a FUNDAMENTALLY DIFFERENT APPROACH to the following code, NOT JUST parameter tweaks or local changes.\nThis may mean using different solver, function, or library, a different algorithm, or a different method entirely; or adding new components that have never been used before.\nYou can replace partial or the entire code if needed (i.e., rewrite a simpler solution from scratch), or build upon / complement it.\nThink through what is needed to achieve a BREAKTHROUGH SCORE.\n\n**Tools Available:**\nYou have access to a list of libraries. Use these tools to your advantage.\n- Choose library functions appropriate to the problem's structure and constraints.\n- Feel free to break from the existing code entirely \u2014 focus on correct library usage for the problem, not on preserving the current code's structure.\n- **Prioritize libraries and functions not already used by the parent program.** Adding new components or changing how existing ones are combined is fine, but prefer approaches that introduce something the parent has never tried.\n\n**CRITICAL: IF A LIBRARY EXISTS FOR AN ALGORITHM, USE IT. DO NOT REIMPLEMENT MANUALLY. SEE THE EXAMPLES BELOW FOR RELEVANT LIBRARIES.**\n\n### Examples\nEXAMPLES OF DIFFERENT approaches (NOT LIMITED TO, PROPOSE YOUR OWN):\n- **Libraries / solvers**: `numpy: argmax, array comparisons \u2194 no other installed solver`; since only numpy is available and no optimization library is installed, the decision reduces to pure scoring logic \u2014 no solver library applies here.\n- **Best Fit / Bottom-Fit variants**: choose the bin with the smallest remaining space that still fits (Best Fit), or the bin whose remaining space is just above the item size with minimal leftover slack (Bottom-Fit), or worst-fit (largest remaining space) \u2014 each is a one-line change to the score function.\n- **Harmonic / diminishing-returns scoring**: score bins by `remaining / item_size` (how many future items of similar size could still fit) or by `remaining^2` weighting smaller remainders more heavily to avoid fragmentation.\n- **Lookahead / estimation heuristics**: score a bin by predicted waste after placing the item, e.g., `remaining - item_size` minus a bonus for aligning with future item size distributions (triplets, uniform, weibull).\n- **First Fit Decreasing style priority**: score bins by `remaining / (item_size + epsilon)` to prefer tighter fits, or by `1 / (remaining + item_size)` to favor bins with less absolute slack.\n\n### Output\nYour solution MUST still be VALID / CORRECT for the same problem. A broken \"creative\" solution is worthless.\n\nFormat:\n1. APPROACH: Describe your different approach.\n2. CODE: Implementation.\n",
+            "31df8ac2-86c3-4a0f-9f7c-0aa93d8450e8",
+            0.8859436224625133
+          ],
+          "context": null
+        },
+        {
+          "iteration": 16,
+          "program": [
+            "d60d7c6b-6df7-40e1-8229-5350ed04650e",
+            0.8859436224625133
+          ],
+          "parent": [
+            "",
+            "06595ab8-0fab-4737-ac1f-809f783452d1",
+            0.8842121185951561
+          ],
+          "context": [
+            [
+              "",
+              "31df8ac2-86c3-4a0f-9f7c-0aa93d8450e8",
+              0.8859436224625133
+            ],
+            [
+              "",
+              "a9f5c90b-c658-495f-98fa-c15e5b419bf9",
+              0.8578121846920103
+            ],
+            [
+              "",
+              "300c0129-7397-443b-a37f-9ba458e8f6aa",
+              0.8814032319522147
+            ],
+            [
+              "",
+              "a4eeedfa-b6db-4880-b563-9776a77cb0bd",
+              0.8837424761191908
+            ]
+          ]
+        },
+        {
+          "iteration": 17,
+          "program": [
+            "c29b8d36-8e5f-4489-abdb-7903180b19b5",
+            0.8837424761191908
+          ],
+          "parent": [
+            "## IMPORTANT: YOU MUST FOLLOW THE FOLLOWING IN YOUR GENERATION, OTHERWISE THE SOLUTION WILL BE REJECTED.\n\n### Goal\nYou MUST USE a FUNDAMENTALLY DIFFERENT APPROACH to the following code, NOT JUST parameter tweaks or local changes.\nThis may mean using different solver, function, or library, a different algorithm, or a different method entirely; or adding new components that have never been used before.\nYou can replace partial or the entire code if needed (i.e., rewrite a simpler solution from scratch), or build upon / complement it.\nThink through what is needed to achieve a BREAKTHROUGH SCORE.\n\n**Tools Available:**\nYou have access to a list of libraries. Use these tools to your advantage.\n- Choose library functions appropriate to the problem's structure and constraints.\n- Feel free to break from the existing code entirely \u2014 focus on correct library usage for the problem, not on preserving the current code's structure.\n- **Prioritize libraries and functions not already used by the parent program.** Adding new components or changing how existing ones are combined is fine, but prefer approaches that introduce something the parent has never tried.\n\n**CRITICAL: IF A LIBRARY EXISTS FOR AN ALGORITHM, USE IT. DO NOT REIMPLEMENT MANUALLY. SEE THE EXAMPLES BELOW FOR RELEVANT LIBRARIES.**\n\n### Examples\nEXAMPLES OF DIFFERENT approaches (NOT LIMITED TO, PROPOSE YOUR OWN):\n- **Libraries / solvers**: `numpy: argmax, array comparisons \u2194 no other installed solver`; since only numpy is available and no optimization library is installed, the decision reduces to pure scoring logic \u2014 no solver library applies here.\n- **Best Fit / Bottom-Fit variants**: choose the bin with the smallest remaining space that still fits (Best Fit), or the bin whose remaining space is just above the item size with minimal leftover slack (Bottom-Fit), or worst-fit (largest remaining space) \u2014 each is a one-line change to the score function.\n- **Harmonic / diminishing-returns scoring**: score bins by `remaining / item_size` (how many future items of similar size could still fit) or by `remaining^2` weighting smaller remainders more heavily to avoid fragmentation.\n- **Lookahead / estimation heuristics**: score a bin by predicted waste after placing the item, e.g., `remaining - item_size` minus a bonus for aligning with future item size distributions (triplets, uniform, weibull).\n- **First Fit Decreasing style priority**: score bins by `remaining / (item_size + epsilon)` to prefer tighter fits, or by `1 / (remaining + item_size)` to favor bins with less absolute slack.\n\n### Output\nYour solution MUST still be VALID / CORRECT for the same problem. A broken \"creative\" solution is worthless.\n\nFormat:\n1. APPROACH: Describe your different approach.\n2. CODE: Implementation.\n",
+            "d60d7c6b-6df7-40e1-8229-5350ed04650e",
+            0.8859436224625133
+          ],
+          "context": null
+        },
+        {
+          "iteration": 18,
+          "program": [
+            "f674a621-cf90-4195-b3a9-6bd03e77aa80",
+            0.8560526327498077
+          ],
+          "parent": [
+            "",
+            "06595ab8-0fab-4737-ac1f-809f783452d1",
+            0.8842121185951561
+          ],
+          "context": [
+            [
+              "",
+              "31df8ac2-86c3-4a0f-9f7c-0aa93d8450e8",
+              0.8859436224625133
+            ],
+            [
+              "",
+              "a9f5c90b-c658-495f-98fa-c15e5b419bf9",
+              0.8578121846920103
+            ],
+            [
+              "",
+              "d60d7c6b-6df7-40e1-8229-5350ed04650e",
+              0.8859436224625133
+            ],
+            [
+              "",
+              "c46f503e-13f4-41e1-8bd5-bc7fba95bc90",
+              0.8837424761191908
+            ]
+          ]
+        },
+        {
+          "iteration": 19,
+          "program": [
+            "c290b597-4430-41e8-9996-548bc5c1b51e",
+            0.8837424761191908
+          ],
+          "parent": [
+            "## IMPORTANT: YOU MUST FOLLOW THE FOLLOWING IN YOUR GENERATION, OTHERWISE THE SOLUTION WILL BE REJECTED.\n\n### Goal\nYou MUST USE a FUNDAMENTALLY DIFFERENT APPROACH to the following code, NOT JUST parameter tweaks or local changes.\nThis may mean using different solver, function, or library, a different algorithm, or a different method entirely; or adding new components that have never been used before.\nYou can replace partial or the entire code if needed (i.e., rewrite a simpler solution from scratch), or build upon / complement it.\nThink through what is needed to achieve a BREAKTHROUGH SCORE.\n\n**Tools Available:**\nYou have access to a list of libraries. Use these tools to your advantage.\n- Choose library functions appropriate to the problem's structure and constraints.\n- Feel free to break from the existing code entirely \u2014 focus on correct library usage for the problem, not on preserving the current code's structure.\n- **Prioritize libraries and functions not already used by the parent program.** Adding new components or changing how existing ones are combined is fine, but prefer approaches that introduce something the parent has never tried.\n\n**CRITICAL: IF A LIBRARY EXISTS FOR AN ALGORITHM, USE IT. DO NOT REIMPLEMENT MANUALLY. SEE THE EXAMPLES BELOW FOR RELEVANT LIBRARIES.**\n\n### Examples\nEXAMPLES OF DIFFERENT approaches (NOT LIMITED TO, PROPOSE YOUR OWN):\n- **Libraries / solvers**: `numpy: argmax, array comparisons \u2194 no other installed solver`; since only numpy is available and no optimization library is installed, the decision reduces to pure scoring logic \u2014 no solver library applies here.\n- **Best Fit / Bottom-Fit variants**: choose the bin with the smallest remaining space that still fits (Best Fit), or the bin whose remaining space is just above the item size with minimal leftover slack (Bottom-Fit), or worst-fit (largest remaining space) \u2014 each is a one-line change to the score function.\n- **Harmonic / diminishing-returns scoring**: score bins by `remaining / item_size` (how many future items of similar size could still fit) or by `remaining^2` weighting smaller remainders more heavily to avoid fragmentation.\n- **Lookahead / estimation heuristics**: score a bin by predicted waste after placing the item, e.g., `remaining - item_size` minus a bonus for aligning with future item size distributions (triplets, uniform, weibull).\n- **First Fit Decreasing style priority**: score bins by `remaining / (item_size + epsilon)` to prefer tighter fits, or by `1 / (remaining + item_size)` to favor bins with less absolute slack.\n\n### Output\nYour solution MUST still be VALID / CORRECT for the same problem. A broken \"creative\" solution is worthless.\n\nFormat:\n1. APPROACH: Describe your different approach.\n2. CODE: Implementation.\n",
+            "31df8ac2-86c3-4a0f-9f7c-0aa93d8450e8",
+            0.8859436224625133
+          ],
+          "context": null
+        },
+        {
+          "iteration": 20,
+          "program": [
+            "d58ad407-dbb7-4ec2-96d6-6f4130e801f2",
+            0.8480620656675311
+          ],
+          "parent": [
+            "",
+            "d60d7c6b-6df7-40e1-8229-5350ed04650e",
+            0.8859436224625133
+          ],
+          "context": [
+            [
+              "",
+              "31df8ac2-86c3-4a0f-9f7c-0aa93d8450e8",
+              0.8859436224625133
+            ],
+            [
+              "",
+              "f674a621-cf90-4195-b3a9-6bd03e77aa80",
+              0.8560526327498077
+            ],
+            [
+              "",
+              "c290b597-4430-41e8-9996-548bc5c1b51e",
+              0.8837424761191908
+            ],
+            [
+              "",
+              "a9f5c90b-c658-495f-98fa-c15e5b419bf9",
+              0.8578121846920103
+            ]
+          ]
+        }
+      ],
+      "score_trajectory": [
+        0.8814032319522147,
+        0.8837424761191908,
+        0.8842121185951561,
+        0.8837424761191908,
+        0.8578121846920103,
+        0.8859436224625133,
+        0.8837424761191908,
+        0.8837424761191908,
+        0.8837424761191908,
+        0.8859436224625133,
+        0.8837424761191908,
+        0.8560526327498077,
+        0.8837424761191908,
+        0.8480620656675311
+      ],
+      "parent_scores": [
+        null,
+        0.8814032319522147,
+        0.8837424761191908,
+        0.8842121185951561,
+        0.8837424761191908,
+        0.8842121185951561,
+        0.8859436224625133,
+        0.8859436224625133,
+        0.8859436224625133,
+        0.8842121185951561,
+        0.8859436224625133,
+        0.8842121185951561,
+        0.8859436224625133,
+        0.8859436224625133
+      ],
+      "iterations_without_improvement": 20,
+      "improvement_threshold": 0.1,
+      "most_reused_parent_ratio": 0.3076923076923077,
+      "most_reused_parent_score": 0.8842121185951561,
+      "most_reused_context_ratio": 0.6,
+      "most_reused_context_score": 0.8814032319522147
+    }
+  }
+}

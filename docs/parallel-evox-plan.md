@@ -88,11 +88,15 @@ At iteration 0 only the initial strategy (random sampling) exists. It runs alone
 iterations. Then one empty slot is filled: a strategy is written and deployed, and warms up; once its
 warm-up is over, the next slot is filled; and so on until K are active. The initial strategy stays one
 of the K and is judged like the others.
-- *As built (S4):* only filling an empty slot waits for the warm-ups; replacing a stagnated strategy
-  does not, so that about one strategy is written per W iterations, as with K = 1. The initial strategy,
-  judged after its W passes alone, is usually replaced soon after the first slot is filled. With K = 3
-  and W = 10, the first newcomer warms up while taking turns with one other strategy (about 20
-  iterations), the second with two, so all three slots are full from about iteration 30.
+- *As built (S4, corrected in S7):* while a slot is empty, no strategy is replaced: the slots are
+  filled first, each once no strategy is in warm-up. Once all K are filled, a stagnated strategy is
+  replaced at once (without waiting for warm-ups), so that about one strategy is written per W
+  iterations, as with K = 1. S4 let replacements happen during the start; in S7's run with Flint,
+  where every strategy stagnated on schedule, a replacement then kept one strategy in warm-up at every
+  pass and the third slot was never filled. With K = 3 and W = 10, the first newcomer warms up while
+  taking turns with the initial strategy (about 20 iterations), the second with two others (about 30),
+  so all three slots are full from about iteration 30, and the stagnated initial strategy is replaced
+  then.
 *Why:* K copies of the initial strategy would be identical, and K − 1 strategies written at once
 would be written blind and alike.
 

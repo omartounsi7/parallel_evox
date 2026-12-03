@@ -5,6 +5,7 @@ programs whose score follows a script, strategy requests get strategy code, and 
 model's summaries get plain text. No network, no real model.
 """
 
+import json
 import textwrap
 from pathlib import Path
 from typing import Any, Dict, List
@@ -209,6 +210,22 @@ class TestFullRun:
         first_two = [p.metadata[STRATEGY_ID] for p in children[:2]]
         assert first_two == [controller.initial_id] * 2  # its warm-up of W = 2
         assert children[2].metadata[STRATEGY_ID] != controller.initial_id
+
+
+class TestNoImprovement:
+    def test_every_slot_is_filled_even_when_every_strategy_stagnates(self, tmp_path):
+        # S7's run with Flint: no child beats the best, every strategy stagnates as soon as it
+        # may. Replacing strategies while slots were empty kept one in warm-up at every pass,
+        # and the last slot was never filled.
+        script = Script({}, INITIAL_STRATEGY)
+        controller = run(tmp_path, script, iterations=20)
+        assert len(controller.portfolio.slots) == 3
+        lines = [json.loads(line) for line in open(tmp_path / "out" / "portfolio.jsonl")]
+        events = [line for line in lines if line["type"] == "event"]
+        deployed = [e["iteration"] for e in events if e["event"] == "deployed"]
+        replaced = [e["iteration"] for e in events if e["event"] == "replaced"]
+        assert len(deployed) == 2
+        assert replaced and min(replaced) > max(deployed)  # no replacement before the slots fill
 
 
 class TestFailures:
