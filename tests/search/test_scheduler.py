@@ -82,6 +82,16 @@ class TestSlotsChanging:
         assert served(scheduler, slots, 2) == ["s3", "s3"]
         assert served(scheduler, slots, 3) == ["s2", "s0", "s3"]
 
+    def test_a_replacement_waits_for_its_slots_turn(self):
+        # Parallel EvoX's setting: warm-ups not exclusive. s1 is replaced in place just after
+        # its turn: its slot has had that turn, so s2 goes next, then s0, then the replacement.
+        scheduler = RoundRobin(warm_up=2, exclusive=False)
+        slots = [slot("s0"), slot("s1"), slot("s2")]
+        assert served(scheduler, slots, 2) == ["s0", "s1"]
+        slots[1] = slot("s3")
+        assert scheduler.in_warm_up("s3")
+        assert served(scheduler, slots, 4) == ["s2", "s0", "s3", "s2"]
+
     def test_a_retired_strategy_without_replacement(self):
         scheduler = RoundRobin(warm_up=0)
         slots = [slot("s0"), slot("s1"), slot("s2")]
@@ -92,6 +102,18 @@ class TestSlotsChanging:
     def test_no_slots(self):
         with pytest.raises(ValueError, match="No active strategy"):
             RoundRobin(warm_up=1).choose([])
+
+
+class TestNotExclusive:
+    def test_a_new_strategy_joins_the_turns(self):
+        scheduler = RoundRobin(warm_up=3, exclusive=False)
+        slots = [slot("s0")]
+        served(scheduler, slots, 3)
+        slots.append(slot("s1"))
+        assert served(scheduler, slots, 4) == ["s1", "s0", "s1", "s0"]
+        assert scheduler.in_warm_up("s1")  # 2 of its 3 warm-up iterations
+        served(scheduler, slots, 1)
+        assert not scheduler.any_in_warm_up(slots)
 
 
 class TestWithThePortfolio:
@@ -117,6 +139,8 @@ class TestFactory:
     def test_round_robin(self):
         scheduler = new_scheduler("round_robin", warm_up=5)
         assert isinstance(scheduler, RoundRobin) and scheduler.warm_up == 5
+        assert scheduler.exclusive
+        assert not new_scheduler("round_robin", warm_up=5, exclusive=False).exclusive
 
     def test_unknown(self):
         with pytest.raises(ValueError, match="Unknown scheduler"):

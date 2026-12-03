@@ -68,10 +68,17 @@ keeps every other file unchanged.
 K is fixed for a run (`num_strategies`, e.g. 3). Each slot holds one active strategy: its database,
 its code, its judge (P6), and its fallback (P9).
 
-### P4. Scheduling: warm-up, then round-robin
-- A newly deployed strategy first gets **W iterations of its own** (its warm-up); strategies in warm-up
-  are served first.
-- After warm-up, **round-robin** in slot order.
+### P4. Scheduling: round-robin, warm-ups not exclusive
+- Strategies take turns, **round-robin** in slot order. A strategy replaced in place right after its
+  turn leaves its slot's turn used; its replacement waits for the slot's next turn.
+- A newly deployed strategy's first **W passes of its own** are its warm-up: it is not judged during
+  them (P6), and no empty slot is filled while a strategy is in warm-up (P5). It is **not** served
+  before the others.
+- *As built (S4):* the draft had my-evox's exclusive warm-ups (strategies in warm-up served first).
+  S4's first end-to-end run showed why not, with strategies written while the run waits: a strategy
+  that stagnates during its warm-up is replaced at once by another in warm-up, and the other slots never
+  get a turn again; the portfolio became EvoX with one strategy at a time. `RoundRobin(exclusive=True)`
+  keeps my-evox's rule available; the controller does not use it.
 - **Later, optional:** my-evox's discounted-UCB bandit (discount 0.9; reward = the child's rank among the
   working solutions, 0 if it failed), with starvation (no record in the run's last K·W iterations
   retires a strategy). Only if round-robin results suggest it is worth a second variable.
@@ -79,9 +86,13 @@ its code, its judge (P6), and its fallback (P9).
 ### P5. Sequential start
 At iteration 0 only the initial strategy (random sampling) exists. It runs alone for its warm-up of W
 iterations. Then one empty slot is filled: a strategy is written and deployed, and warms up; once its
-warm-up is over, the next slot is filled; and so on until K are active. With K = 3 and W = 10, all
-three run from about iteration 30. The initial strategy stays one of the K and is judged like the
-others.
+warm-up is over, the next slot is filled; and so on until K are active. The initial strategy stays one
+of the K and is judged like the others.
+- *As built (S4):* only filling an empty slot waits for the warm-ups; replacing a stagnated strategy
+  does not, so that about one strategy is written per W iterations, as with K = 1. The initial strategy,
+  judged after its W passes alone, is usually replaced soon after the first slot is filled. With K = 3
+  and W = 10, the first newcomer warms up while taking turns with one other strategy (about 20
+  iterations), the second with two, so all three slots are full from about iteration 30.
 *Why:* K copies of the initial strategy would be identical, and K − 1 strategies written at once
 would be written blind and alike.
 
@@ -193,8 +204,7 @@ never beat Best Fit in 100 iterations, so both arms would likely tie at 0.8837.
    first 30 spent filling slots).
 2. **W per strategy (P6):** W of a strategy's own iterations (recommended: same trial length as k = 1,
    about the same number of strategies written) or W/K (more strategies written in K > 1)?
-3. **Warm-up exclusivity (P4):** my-evox gives a new strategy its W iterations before the others resume.
-   The alternative is to only make it first in the round-robin until it has had W.
+3. **Warm-up exclusivity (P4):** settled in S4: not exclusive (see P4's "As built").
 4. **The bandit:** build it after S8's first results, or not at all?
 5. **The benchmark (S8):** a stronger generator model, an easier task, or another task, before the
    experiment runs.

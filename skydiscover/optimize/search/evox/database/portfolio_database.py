@@ -64,6 +64,9 @@ class PortfolioDatabase(ProgramDatabase):
         self.slots: List[Slot] = []
         # The strategy that answered the last sample(); None once its child is added
         self.last_sampler: Optional[str] = None
+        # The strategy that answered the last sample(), kept after its child is added: the
+        # controller reads it after each pass, and sets it to None before the next
+        self.pass_sampler: Optional[str] = None
         # (strategy id, program id, error) for each add() a strategy failed
         self.slot_errors: List[Tuple[str, str, Exception]] = []
 
@@ -172,6 +175,7 @@ class PortfolioDatabase(ProgramDatabase):
             raise ValueError("No active strategy to sample from")
         slot = self.choose(self.slots)
         self.last_sampler = slot.strategy_id
+        self.pass_sampler = slot.strategy_id
         return slot.database.sample(num_context_programs=num_context_programs, **kwargs)
 
     def _store(self, program: Program, iteration: Optional[int]) -> None:
