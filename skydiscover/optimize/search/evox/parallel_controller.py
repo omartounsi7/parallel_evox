@@ -28,6 +28,7 @@ filled only while no strategy is in warm-up; a stagnated strategy is replaced at
 about one strategy is written per W iterations, as with K = 1.
 """
 
+import json
 import logging
 import os
 import tempfile
@@ -39,6 +40,7 @@ from skydiscover.optimize.search.base_database import Program, ProgramDatabase
 from skydiscover.optimize.search.default_discovery_controller import DiscoveryControllerInput
 from skydiscover.optimize.search.evox.controller import CoEvolutionController
 from skydiscover.optimize.search.evox.database.portfolio_database import (
+    PARENT_STRATEGY_ID,
     PortfolioDatabase,
     copy_for,
 )
@@ -59,6 +61,8 @@ from skydiscover.optimize.search.utils.discovery_utils import (
 logger = logging.getLogger(__name__)
 
 LOG_PREFIX = "[PARALLEL EVOX]"
+# The run folder's file of passes and strategy events (plan P12)
+PORTFOLIO_LOG = "portfolio.jsonl"
 
 
 @dataclass
@@ -103,6 +107,8 @@ class ParallelCoEvolutionController(CoEvolutionController):
         self.initial_archived: bool = False
         # The first iteration at which an empty slot may be filled again, after a failed write
         self.next_fill: int = 0
+        # portfolio.jsonl, beside the run's search/ folder (P12)
+        self.log_path: str = os.path.join(os.path.dirname(self.search_outputs_dir), PORTFOLIO_LOG)
 
     # ------------------------------------------------------------------
     # The run
@@ -164,8 +170,10 @@ class ParallelCoEvolutionController(CoEvolutionController):
                     self._process_iteration_result(result, iteration, checkpoint_callback)
                     child_score = self._score_of(result)
 
+                record = False
                 if sampler is not None and sampler in self.judges:
-                    self.judges[sampler].record_pass(child_score, best_before)
+                    record = self.judges[sampler].record_pass(child_score, best_before)
+                self._log_pass(iteration, attempts_used, sampler, result, best_before, record)
                 for strategy_id, program_id, error in self.portfolio.take_slot_errors():
                     if strategy_id != self.initial_id:
                         self._restore_slot(strategy_id, iteration, f"its add failed: {error}")
@@ -188,6 +196,7 @@ class ParallelCoEvolutionController(CoEvolutionController):
                 iteration += 1
 
         await self._archive_active_strategies()
+        self._log("end", iteration, strategies=self._log_summaries())
         logger.info(f"[SOLUTION EVOLUTION] Evolution completed: {self.database.name}")
         if self._meta_evolution_failures:
             logger.warning(
@@ -212,6 +221,15 @@ class ParallelCoEvolutionController(CoEvolutionController):
         self.judges[self.initial_id] = self._new_judge(start_iteration)
         self.pending[self.initial_id] = None
         self.next_fill = start_iteration
+        self._log(
+            "start",
+            start_iteration,
+            strategy_id=self.initial_id,
+            num_strategies=self.num_strategies,
+            scheduler=self.scheduler_name,
+            window=self._switch_interval,
+            threshold=self.DEFAULT_IMPROVEMENT_THRESHOLD,
+        )
         logger.info(
             "%s %d strategies, scheduler %s, W = %d: the initial strategy starts alone",
             LOG_PREFIX,
@@ -261,8 +279,16 @@ class ParallelCoEvolutionController(CoEvolutionController):
         await self._archive_initial_strategy()
         written = await self._write_strategy(solution_iter, self._search_initial_code)
         if written is None or not self._deploy(written, solution_iter, position=None):
+            self._log("write_failed", solution_iter, purpose="fill")
             self._leave_empty(solution_iter, "a strategy for it could not be written")
             return
+        self._log(
+            "deployed",
+            solution_iter,
+            strategy_id=written.strategy_id,
+            strategy=str(written.number),
+            slot=len(self.portfolio.slots),
+        )
         logger.info(
             "%s Strategy %d deployed in slot %d of %d (iteration %d)",
             LOG_PREFIX,
@@ -276,6 +302,7 @@ class ParallelCoEvolutionController(CoEvolutionController):
         """Leave a slot empty for W iterations (P9)."""
         assert self._switch_interval is not None
         self.next_fill = solution_iter + self._switch_interval
+        self._log("left_empty", solution_iter, until=self.next_fill, why=why)
         logger.info("%s A slot stays empty until iteration %d: %s", LOG_PREFIX, self.next_fill, why)
 
     async def _replace(self, strategy_id: str, solution_iter: int) -> None:
@@ -292,17 +319,28 @@ class ParallelCoEvolutionController(CoEvolutionController):
             judge.records,
             judge.passes,
         )
+        self._log("stagnated", solution_iter, strategy_id=strategy_id, **judge.summary())
         await self._archive_initial_strategy()  # the archive's first entry, if not yet made
         await self._archive_strategy(strategy_id)
         written = await self._write_strategy(solution_iter, old.code, replacing=strategy_id)
         if written is None:
+            self._log("write_failed", solution_iter, purpose="replace", strategy_id=strategy_id)
             judge.new_trial()
             return
         position, _ = self.portfolio.remove_slot(strategy_id)
         if not self._deploy(written, solution_iter, position):
+            self._log("write_failed", solution_iter, purpose="replace", strategy_id=strategy_id)
             self.portfolio.add_slot(strategy_id, old.database, old.code, False, position)
             judge.new_trial()
             return
+        self._log(
+            "replaced",
+            solution_iter,
+            strategy_id=written.strategy_id,
+            strategy=str(written.number),
+            slot=position + 1,
+            replaced_id=strategy_id,
+        )
         self.previous[written.strategy_id] = Previous(strategy_id, old.database, old.code)
         self._forget(strategy_id)
         logger.info(
@@ -340,6 +378,7 @@ class ParallelCoEvolutionController(CoEvolutionController):
         previous = self.previous.pop(strategy_id, None)
         self._forget(strategy_id)
         logger.warning("%s Strategy %s removed: %s", LOG_PREFIX, self._name(strategy_id), reason)
+        self._log("removed", solution_iter, strategy_id=strategy_id, slot=position + 1, why=reason)
         if previous is None:
             self._leave_empty(solution_iter, "its strategy failed and replaced none")
             return
@@ -358,6 +397,7 @@ class ParallelCoEvolutionController(CoEvolutionController):
         self.pending[previous.strategy_id] = None  # already archived when it was replaced
         assert self.scheduler is not None
         self.scheduler.counts[previous.strategy_id] = self._switch_interval or 0  # no warm-up
+        self._log("restored", solution_iter, strategy_id=previous.strategy_id, slot=position + 1)
         logger.warning(
             "%s Strategy %s is back in slot %d",
             LOG_PREFIX,
@@ -375,6 +415,62 @@ class ParallelCoEvolutionController(CoEvolutionController):
             return "initial"
         number = self.numbers.get(strategy_id)
         return str(number) if number is not None else strategy_id[:8]
+
+    # ------------------------------------------------------------------
+    # portfolio.jsonl (P12)
+    # ------------------------------------------------------------------
+
+    def _log(self, event: str, iteration: int, **fields: Any) -> None:
+        """Append one strategy event to portfolio.jsonl."""
+        self._write_log({"type": "event", "event": event, "iteration": iteration, **fields})
+
+    def _log_pass(
+        self,
+        iteration: int,
+        attempts: int,
+        sampler: Optional[str],
+        result: SerializableResult,
+        best_before: float,
+        record: bool,
+    ) -> None:
+        """Append one pass to portfolio.jsonl: who sampled it, its child, the best score."""
+        child = None if result.error else (result.child_program_dict or {})
+        stored = self.portfolio.programs.get((child or {}).get("id") or "")
+        slots = [slot.strategy_id for slot in self.portfolio.slots]
+        self._write_log(
+            {
+                "type": "pass",
+                "iteration": iteration,
+                "attempts": attempts,
+                "strategy_id": sampler,
+                "strategy": self._name(sampler) if sampler else None,
+                "slot": slots.index(sampler) + 1 if sampler in slots else None,
+                "child_id": child.get("id") if child else None,
+                "parent_id": child.get("parent_id") if child else None,
+                "parent_strategy_id": (
+                    stored.metadata.get(PARENT_STRATEGY_ID) if stored is not None else None
+                ),
+                "child_score": self._score_of(result) if child else None,
+                "best_before": best_before,
+                "best_after": self._get_best_score(),
+                "record": record,
+                "error": result.error,
+            }
+        )
+
+    def _log_summaries(self) -> List[Dict[str, Any]]:
+        """The active strategies for the log: as active_summaries, without their code."""
+        return [
+            {key: value for key, value in summary.items() if key != "code"}
+            for summary in self.active_summaries()
+        ]
+
+    def _write_log(self, record: Dict[str, Any]) -> None:
+        try:
+            with open(self.log_path, "a") as f:
+                f.write(json.dumps(make_json_serializable(record)) + "\n")
+        except OSError as e:
+            logger.warning("%s Could not write %s: %s", LOG_PREFIX, self.log_path, e)
 
     # ------------------------------------------------------------------
     # Writing a strategy (EvoX's machinery)

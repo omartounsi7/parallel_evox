@@ -156,6 +156,13 @@ produced the parent, the child's score, the best score before and after, record 
 and a line per strategy event (deployed, retired, failed write, fallback). With K = 1 the same file is
 written from the existing controller's log by the analysis script (S6), so both arms are compared from
 the same fields.
+- *As built (S6):* `portfolio.jsonl` is written by Parallel EvoX only: a `pass` line per pass (iteration,
+  attempts, strategy, slot, child, parent and the parent's strategy, child score, best before and after,
+  record, error) and an `event` line for start, deployed, stagnated, replaced, write_failed, removed,
+  restored, left_empty and end. Rather than reconstruct the file for K = 1, `scripts/compare_runs.py`
+  reads both arms from what both write: the last checkpoint's programs (iteration, score, parent,
+  strategy tags) and the `search/` folder (strategies written, failed writes). The strategy-level tables
+  (credit, parents from other strategies) need the tags, so they exist for K > 1 only.
 
 ## Steps
 
