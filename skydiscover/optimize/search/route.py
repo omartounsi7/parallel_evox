@@ -22,6 +22,7 @@ from skydiscover.optimize.search.default_discovery_controller import (
 )
 from skydiscover.optimize.search.evox.controller import CoEvolutionController
 from skydiscover.optimize.search.evox.database.search_strategy_db import SearchStrategyDatabase
+from skydiscover.optimize.search.evox.parallel_controller import ParallelCoEvolutionController
 from skydiscover.optimize.search.gepa_native.controller import GEPANativeController
 from skydiscover.optimize.search.gepa_native.database import GEPANativeDatabase
 from skydiscover.optimize.search.openevolve_native.database import OpenEvolveNativeDatabase
@@ -47,8 +48,23 @@ def get_discovery_controller(controller_input: DiscoveryControllerInput) -> Disc
     """
     search_type = controller_input.config.search.type
     controller_class = _CONTROLLER_REGISTRY.get(search_type, DiscoveryController)
+    controller_class = _parallel_evox_class(controller_input, controller_class)
     logger.debug(f"Using controller {controller_class.__name__} for search type '{search_type}'")
     return controller_class(controller_input)
+
+
+def _parallel_evox_class(controller_input: DiscoveryControllerInput, controller_class):
+    """Parallel EvoX (parallel_evox addition): with search.num_strategies > 1, EvoX's controller
+    is ParallelCoEvolutionController; with 1, the class looked up is returned unchanged."""
+    search = controller_input.config.search
+    num_strategies = getattr(search, "num_strategies", 1)
+    if num_strategies == 1:
+        return controller_class
+    if search.type != "evox":
+        raise ValueError(
+            f"search.num_strategies = {num_strategies} needs search type 'evox', got {search.type!r}"
+        )
+    return ParallelCoEvolutionController
 
 
 ######################### AUTO-REGISTRATION #########################

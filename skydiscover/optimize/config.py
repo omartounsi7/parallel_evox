@@ -595,6 +595,27 @@ class SearchConfig:
     share_llm: bool = (
         False  # EvoX: if True, meta-level search evolution uses the same LLM as the main discovery process.
     )
+    # Parallel EvoX (parallel_evox addition): how many search strategies are deployed at once,
+    # sharing one pool of solutions. 1 runs skydiscover's EvoX unchanged.
+    num_strategies: int = 1
+    # Parallel EvoX: which active strategy chooses each iteration, once warm-ups are over.
+    scheduler: str = "round_robin"
+
+    def __post_init__(self) -> None:
+        # The search type is checked when the controller is chosen (route.py): --search can
+        # still change it after this point.
+        if not isinstance(self.num_strategies, int) or self.num_strategies < 1:
+            raise ValueError(
+                f"search.num_strategies must be an integer >= 1, got {self.num_strategies!r}"
+            )
+        if self.scheduler not in SCHEDULERS:
+            raise ValueError(
+                f"search.scheduler must be one of {', '.join(SCHEDULERS)}, got {self.scheduler!r}"
+            )
+
+
+# Parallel EvoX: the schedulers search.scheduler may name.
+SCHEDULERS = ("round_robin",)
 
 
 # ═══════════════════════════════════════════════════════════════════════
