@@ -1,0 +1,3033 @@
+{
+  "iteration": 1,
+  "program_id": "732f9d20-1f84-41e9-9b19-333b6a20ca32",
+  "score": null,
+  "metrics": {
+    "validity": 1,
+    "combined_score": 0.0,
+    "window_start_iteration": 14,
+    "search_window_start_score": 0.8837424761191908,
+    "search_window_end_score": 0.8837424761191908,
+    "search_horizon": 10
+  },
+  "pending_score": false,
+  "combined_score": 0.0,
+  "is_new_best": false,
+  "start_db_stats": {
+    "previous_programs": [
+      {
+        "id": "b7bacb1f-2300-4e2c-a58e-69cec08da070",
+        "solution": "# EVOLVE-BLOCK-START\n\"\"\"Priority function for online bin packing (starting point: First Fit).\"\"\"\n\nimport numpy as np\n\n\ndef priority(item: float, bins: np.ndarray) -> np.ndarray:\n    \"\"\"Score every candidate bin for the arriving item; the highest wins.\n\n    Args:\n        item: size of the arriving item, as a fraction of bin capacity.\n        bins: remaining space of each open bin that can fit the item, in the\n            order the bins were opened, followed by one fresh empty bin\n            (value 1.0). Every entry is >= item.\n\n    Returns:\n        One score per entry of `bins` (same shape, finite values).\n    \"\"\"\n    # First Fit: prefer the bin that was opened earliest.\n    return -np.arange(len(bins), dtype=float)\n\n\n# EVOLVE-BLOCK-END\n",
+        "language": "python",
+        "metrics": {
+          "uniform": 0.945994380559174,
+          "weibull": 0.954020959269192,
+          "triplets": 0.9042939327911318,
+          "staged": 0.7213036551893612,
+          "uniform_excess_pct": 5.709461312284244,
+          "weibull_excess_pct": 4.820056287302897,
+          "triplets_excess_pct": 10.6,
+          "staged_excess_pct": 38.64,
+          "combined_score": 0.8814032319522147,
+          "validity": 1.0,
+          "eval_time": 0.11030793190002441
+        },
+        "iteration_found": 0,
+        "parent_id": null,
+        "other_context_ids": null,
+        "parent_info": null,
+        "context_info": null,
+        "timestamp": 1796246552.330013,
+        "metadata": {},
+        "artifacts": {},
+        "prompts": null,
+        "generation": 0
+      },
+      {
+        "id": "57b52cb0-09e3-46fa-9308-266ff29bdd93",
+        "solution": "# EVOLVE-BLOCK-START\n\"\"\"Priority function for online bin packing (Best Fit).\"\"\"\n\nimport numpy as np\n\n\ndef priority(item: float, bins: np.ndarray) -> np.ndarray:\n    \"\"\"Score every candidate bin for the arriving item; the highest wins.\n\n    Uses Best Fit: prefer the bin with the smallest remaining space after\n    placement (tightest fit), which tends to reduce wasted space and improve\n    packing efficiency.\n\n    Args:\n        item: size of the arriving item, as a fraction of bin capacity.\n        bins: remaining space of each open bin that can fit the item, in the\n            order the bins were opened, followed by one fresh empty bin\n            (value 1.0). Every entry is >= item.\n\n    Returns:\n        One score per entry of `bins` (same shape, finite values).\n    \"\"\"\n    # Score = item - bins; highest score corresponds to smallest remaining\n    # after placement (tightest fit). Ties go to earliest entry via argmax.\n    return item - bins\n\n# EVOLVE-BLOCK-END",
+        "language": "python",
+        "metrics": {
+          "uniform": 0.9513070411181074,
+          "weibull": 0.9580652753781624,
+          "triplets": 0.9042939327911318,
+          "staged": 0.7213036551893612,
+          "uniform_excess_pct": 5.119141140810221,
+          "weibull_excess_pct": 4.377302178385264,
+          "triplets_excess_pct": 10.6,
+          "staged_excess_pct": 38.64,
+          "combined_score": 0.8837424761191908,
+          "validity": 1.0,
+          "eval_time": 0.11124539375305176
+        },
+        "iteration_found": 1,
+        "parent_id": "b7bacb1f-2300-4e2c-a58e-69cec08da070",
+        "other_context_ids": [],
+        "parent_info": [
+          "",
+          "b7bacb1f-2300-4e2c-a58e-69cec08da070"
+        ],
+        "context_info": [],
+        "timestamp": 1796246582.0780268,
+        "metadata": {
+          "changes": "Full rewrite",
+          "parent_metrics": {
+            "uniform": 0.945994380559174,
+            "weibull": 0.954020959269192,
+            "triplets": 0.9042939327911318,
+            "staged": 0.7213036551893612,
+            "uniform_excess_pct": 5.709461312284244,
+            "weibull_excess_pct": 4.820056287302897,
+            "triplets_excess_pct": 10.6,
+            "staged_excess_pct": 38.64,
+            "combined_score": 0.8814032319522147,
+            "validity": 1.0,
+            "eval_time": 0.11030793190002441
+          }
+        },
+        "artifacts": {},
+        "prompts": null,
+        "generation": 0
+      },
+      {
+        "id": "caa714a2-66a6-4f98-85f5-9f0453b891be",
+        "solution": "# EVOLVE-BLOCK-START\n\"\"\"Priority function for online bin packing.\"\"\"\n\nimport numpy as np\n\n\ndef priority(item: float, bins: np.ndarray) -> np.ndarray:\n    \"\"\"Score every candidate bin for the arriving item; the highest wins.\n\n    Uses a hybrid of Best Fit and First Fit with fragment avoidance.\n\n    The score is based on the residual space after placement (bins - item).\n    Smaller residuals are favored to reduce wasted space, but residuals below a\n    threshold (0.1) are penalized to avoid creating unusable fragments. A small\n    index-based term slightly prefers earlier opened bins, blending Best Fit\n    and First Fit behavior.\n\n    Args:\n        item: size of the arriving item, as a fraction of bin capacity.\n        bins: remaining space of each open bin that can fit the item, in the\n            order the bins were opened, followed by one fresh empty bin\n            (value 1.0). Every entry is >= item.\n\n    Returns:\n        One score per entry of `bins` (same shape, finite values).\n    \"\"\"\n    residual = bins - item\n    # Penalize residuals that are too small to be useful for future items.\n    penalty = 10.0 * np.maximum(0.0, 0.1 - residual)\n    # Small preference for earlier bins to blend Best Fit and First Fit.\n    score = -residual - penalty - 0.01 * np.arange(len(bins), dtype=float)\n    return score\n\n# EVOLVE-BLOCK-END",
+        "language": "python",
+        "metrics": {
+          "uniform": 0.8773614441664093,
+          "weibull": 0.8800897322663278,
+          "triplets": 0.850379265134998,
+          "staged": 0.7014647737052669,
+          "uniform_excess_pct": 13.978978537625512,
+          "weibull_excess_pct": 13.625616278194954,
+          "triplets_excess_pct": 17.6,
+          "staged_excess_pct": 42.56,
+          "combined_score": 0.8273238038182505,
+          "validity": 1.0,
+          "eval_time": 0.13962292671203613
+        },
+        "iteration_found": 2,
+        "parent_id": "b7bacb1f-2300-4e2c-a58e-69cec08da070",
+        "other_context_ids": [
+          "57b52cb0-09e3-46fa-9308-266ff29bdd93"
+        ],
+        "parent_info": [
+          "",
+          "b7bacb1f-2300-4e2c-a58e-69cec08da070"
+        ],
+        "context_info": [
+          [
+            "",
+            "57b52cb0-09e3-46fa-9308-266ff29bdd93"
+          ]
+        ],
+        "timestamp": 1796246683.5110013,
+        "metadata": {
+          "changes": "Full rewrite",
+          "parent_metrics": {
+            "uniform": 0.945994380559174,
+            "weibull": 0.954020959269192,
+            "triplets": 0.9042939327911318,
+            "staged": 0.7213036551893612,
+            "uniform_excess_pct": 5.709461312284244,
+            "weibull_excess_pct": 4.820056287302897,
+            "triplets_excess_pct": 10.6,
+            "staged_excess_pct": 38.64,
+            "combined_score": 0.8814032319522147,
+            "validity": 1.0,
+            "eval_time": 0.11030793190002441
+          }
+        },
+        "artifacts": {},
+        "prompts": null,
+        "generation": 0
+      },
+      {
+        "id": "b7678f12-0981-4d6a-9839-aca192960a87",
+        "solution": "# EVOLVE-BLOCK-START\n\"\"\"Priority function for online bin packing.\"\"\"\n\nimport numpy as np\n\n\ndef priority(item: float, bins: np.ndarray) -> np.ndarray:\n    \"\"\"Score every candidate bin for the arriving item; the highest wins.\n\n    Uses Best Fit: place the item into the bin with the smallest remaining\n    space that can still hold it, i.e. the tightest fit. The score of a bin is\n    the residual space left after placement (``bins - item``); the highest\n    score therefore corresponds to the smallest residual, which is exactly the\n    tightest-fitting bin.\n\n    Args:\n        item: size of the arriving item, as a fraction of bin capacity.\n        bins: remaining space of each open bin that can fit the item, in the\n            order the bins were opened, followed by one fresh empty bin\n            (value 1.0). Every entry is >= item.\n\n    Returns:\n        One score per entry of `bins` (same shape, finite values).\n    \"\"\"\n    residual = bins - item\n    # Highest score = smallest residual after placement = tightest fit.\n    # np.argmax picks the earliest bin among ties.\n    return -residual\n\n# EVOLVE-BLOCK-END",
+        "language": "python",
+        "metrics": {
+          "uniform": 0.9513070411181074,
+          "weibull": 0.9580652753781624,
+          "triplets": 0.9042939327911318,
+          "staged": 0.7213036551893612,
+          "uniform_excess_pct": 5.119141140810221,
+          "weibull_excess_pct": 4.377302178385264,
+          "triplets_excess_pct": 10.6,
+          "staged_excess_pct": 38.64,
+          "combined_score": 0.8837424761191908,
+          "validity": 1.0,
+          "eval_time": 0.14973688125610352
+        },
+        "iteration_found": 3,
+        "parent_id": "caa714a2-66a6-4f98-85f5-9f0453b891be",
+        "other_context_ids": [
+          "b7bacb1f-2300-4e2c-a58e-69cec08da070",
+          "57b52cb0-09e3-46fa-9308-266ff29bdd93"
+        ],
+        "parent_info": [
+          "",
+          "caa714a2-66a6-4f98-85f5-9f0453b891be"
+        ],
+        "context_info": [
+          [
+            "",
+            "b7bacb1f-2300-4e2c-a58e-69cec08da070"
+          ],
+          [
+            "",
+            "57b52cb0-09e3-46fa-9308-266ff29bdd93"
+          ]
+        ],
+        "timestamp": 1796246705.6407406,
+        "metadata": {
+          "changes": "Full rewrite",
+          "parent_metrics": {
+            "uniform": 0.8773614441664093,
+            "weibull": 0.8800897322663278,
+            "triplets": 0.850379265134998,
+            "staged": 0.7014647737052669,
+            "uniform_excess_pct": 13.978978537625512,
+            "weibull_excess_pct": 13.625616278194954,
+            "triplets_excess_pct": 17.6,
+            "staged_excess_pct": 42.56,
+            "combined_score": 0.8273238038182505,
+            "validity": 1.0,
+            "eval_time": 0.13962292671203613
+          }
+        },
+        "artifacts": {},
+        "prompts": null,
+        "generation": 0
+      },
+      {
+        "id": "c06e9c4d-827a-4d5d-a550-af8c6d1db834",
+        "solution": "# EVOLVE-BLOCK-START\n\"\"\"Priority function for online bin packing (Best Fit with fragment avoidance).\"\"\"\n\nimport numpy as np\n\n\ndef priority(item: float, bins: np.ndarray) -> np.ndarray:\n    \"\"\"Score every candidate bin for the arriving item; the highest wins.\n\n    Uses Best Fit: prefer the bin with the smallest remaining space after\n    placement (tightest fit), but penalize residuals below a small threshold\n    (0.1) to avoid creating unusable fragments. This helps prevent tiny\n    leftover spaces that cannot fit future items, improving overall packing\n    efficiency, especially when item sizes change over time.\n\n    Args:\n        item: size of the arriving item, as a fraction of bin capacity.\n        bins: remaining space of each open bin that can fit the item, in the\n            order the bins were opened, followed by one fresh empty bin\n            (value 1.0). Every entry is >= item.\n\n    Returns:\n        One score per entry of `bins` (same shape, finite values).\n    \"\"\"\n    residual = bins - item\n    penalty = 10.0 * np.maximum(0.0, 0.1 - residual)\n    score = -residual - penalty\n    return score\n\n# EVOLVE-BLOCK-END",
+        "language": "python",
+        "metrics": {
+          "uniform": 0.8705829023170985,
+          "weibull": 0.8781935595710305,
+          "triplets": 0.8475063210855833,
+          "staged": 0.7006823194594226,
+          "uniform_excess_pct": 14.86677858496436,
+          "weibull_excess_pct": 13.87047044630755,
+          "triplets_excess_pct": 18.0,
+          "staged_excess_pct": 42.720000000000006,
+          "combined_score": 0.8242412756082836,
+          "validity": 1.0,
+          "eval_time": 0.12996983528137207
+        },
+        "iteration_found": 7,
+        "parent_id": "b7bacb1f-2300-4e2c-a58e-69cec08da070",
+        "other_context_ids": [
+          "57b52cb0-09e3-46fa-9308-266ff29bdd93",
+          "caa714a2-66a6-4f98-85f5-9f0453b891be",
+          "b7678f12-0981-4d6a-9839-aca192960a87"
+        ],
+        "parent_info": [
+          "",
+          "b7bacb1f-2300-4e2c-a58e-69cec08da070"
+        ],
+        "context_info": [
+          [
+            "",
+            "57b52cb0-09e3-46fa-9308-266ff29bdd93"
+          ],
+          [
+            "",
+            "caa714a2-66a6-4f98-85f5-9f0453b891be"
+          ],
+          [
+            "",
+            "b7678f12-0981-4d6a-9839-aca192960a87"
+          ]
+        ],
+        "timestamp": 1796247095.620267,
+        "metadata": {
+          "changes": "Full rewrite",
+          "parent_metrics": {
+            "uniform": 0.945994380559174,
+            "weibull": 0.954020959269192,
+            "triplets": 0.9042939327911318,
+            "staged": 0.7213036551893612,
+            "uniform_excess_pct": 5.709461312284244,
+            "weibull_excess_pct": 4.820056287302897,
+            "triplets_excess_pct": 10.6,
+            "staged_excess_pct": 38.64,
+            "combined_score": 0.8814032319522147,
+            "validity": 1.0,
+            "eval_time": 0.11030793190002441
+          }
+        },
+        "artifacts": {},
+        "prompts": null,
+        "generation": 0
+      },
+      {
+        "id": "ad261bd1-e082-450e-a99c-ea1b3a1ee27f",
+        "solution": "# EVOLVE-BLOCK-START\n\"\"\"Priority function for online bin packing (Best Fit with fragment avoidance).\"\"\"\n\nimport numpy as np\n\n\ndef priority(item: float, bins: np.ndarray) -> np.ndarray:\n    \"\"\"Score every candidate bin for the arriving item; the highest wins.\n\n    Uses Best Fit: prefer the bin with the smallest remaining space after\n    placement (tightest fit), but penalize residuals below a small threshold\n    (0.1) to avoid creating unusable fragments.\n\n    Args:\n        item: size of the arriving item, as a fraction of bin capacity.\n        bins: remaining space of each open bin that can fit the item, in the\n            order the bins were opened, followed by one fresh empty bin\n            (value 1.0). Every entry is >= item.\n\n    Returns:\n        One score per entry of `bins` (same shape, finite values).\n    \"\"\"\n    residual = bins - item\n    penalty = 10.0 * np.maximum(0.0, 0.1 - residual)\n    score = -residual - penalty\n    return score\n\n# EVOLVE-BLOCK-END",
+        "language": "python",
+        "metrics": {
+          "uniform": 0.8705829023170985,
+          "weibull": 0.8781935595710305,
+          "triplets": 0.8475063210855833,
+          "staged": 0.7006823194594226,
+          "uniform_excess_pct": 14.86677858496436,
+          "weibull_excess_pct": 13.87047044630755,
+          "triplets_excess_pct": 18.0,
+          "staged_excess_pct": 42.720000000000006,
+          "combined_score": 0.8242412756082836,
+          "validity": 1.0,
+          "eval_time": 0.12947463989257812
+        },
+        "iteration_found": 8,
+        "parent_id": "caa714a2-66a6-4f98-85f5-9f0453b891be",
+        "other_context_ids": [
+          "c06e9c4d-827a-4d5d-a550-af8c6d1db834",
+          "b7bacb1f-2300-4e2c-a58e-69cec08da070",
+          "57b52cb0-09e3-46fa-9308-266ff29bdd93",
+          "b7678f12-0981-4d6a-9839-aca192960a87"
+        ],
+        "parent_info": [
+          "",
+          "caa714a2-66a6-4f98-85f5-9f0453b891be"
+        ],
+        "context_info": [
+          [
+            "",
+            "c06e9c4d-827a-4d5d-a550-af8c6d1db834"
+          ],
+          [
+            "",
+            "b7bacb1f-2300-4e2c-a58e-69cec08da070"
+          ],
+          [
+            "",
+            "57b52cb0-09e3-46fa-9308-266ff29bdd93"
+          ],
+          [
+            "",
+            "b7678f12-0981-4d6a-9839-aca192960a87"
+          ]
+        ],
+        "timestamp": 1796247182.541756,
+        "metadata": {
+          "changes": "Full rewrite",
+          "parent_metrics": {
+            "uniform": 0.8773614441664093,
+            "weibull": 0.8800897322663278,
+            "triplets": 0.850379265134998,
+            "staged": 0.7014647737052669,
+            "uniform_excess_pct": 13.978978537625512,
+            "weibull_excess_pct": 13.625616278194954,
+            "triplets_excess_pct": 17.6,
+            "staged_excess_pct": 42.56,
+            "combined_score": 0.8273238038182505,
+            "validity": 1.0,
+            "eval_time": 0.13962292671203613
+          }
+        },
+        "artifacts": {},
+        "prompts": null,
+        "generation": 0
+      },
+      {
+        "id": "d9c688b6-8ba4-4f07-9e5e-5faacdcbcec5",
+        "solution": "# EVOLVE-BLOCK-START\n\"\"\"Priority function for online bin packing (Best Fit with fragment avoidance).\"\"\"\n\nimport numpy as np\n\n\ndef priority(item: float, bins: np.ndarray) -> np.ndarray:\n    \"\"\"Score every candidate bin for the arriving item; the highest wins.\n\n    Uses Best Fit: prefer the bin with the smallest remaining space after\n    placement (tightest fit), but penalize residuals below a small threshold\n    (0.1) to avoid creating unusable fragments.\n\n    Args:\n        item: size of the arriving item, as a fraction of bin capacity.\n        bins: remaining space of each open bin that can fit the item, in the\n            order the bins were opened, followed by one fresh empty bin\n            (value 1.0). Every entry is >= item.\n\n    Returns:\n        One score per entry of `bins` (same shape, finite values).\n    \"\"\"\n    residual = np.asarray(bins, dtype=float) - item\n    penalty = 10.0 * np.maximum(0.0, 0.1 - residual)\n    score = -residual - penalty\n    return score\n\n# EVOLVE-BLOCK-END",
+        "language": "python",
+        "metrics": {
+          "uniform": 0.8705829023170985,
+          "weibull": 0.8781935595710305,
+          "triplets": 0.8475063210855833,
+          "staged": 0.7006823194594226,
+          "uniform_excess_pct": 14.86677858496436,
+          "weibull_excess_pct": 13.87047044630755,
+          "triplets_excess_pct": 18.0,
+          "staged_excess_pct": 42.720000000000006,
+          "combined_score": 0.8242412756082836,
+          "validity": 1.0,
+          "eval_time": 0.16780853271484375
+        },
+        "iteration_found": 9,
+        "parent_id": "b7bacb1f-2300-4e2c-a58e-69cec08da070",
+        "other_context_ids": [
+          "ad261bd1-e082-450e-a99c-ea1b3a1ee27f",
+          "c06e9c4d-827a-4d5d-a550-af8c6d1db834",
+          "57b52cb0-09e3-46fa-9308-266ff29bdd93",
+          "caa714a2-66a6-4f98-85f5-9f0453b891be"
+        ],
+        "parent_info": [
+          "",
+          "b7bacb1f-2300-4e2c-a58e-69cec08da070"
+        ],
+        "context_info": [
+          [
+            "",
+            "ad261bd1-e082-450e-a99c-ea1b3a1ee27f"
+          ],
+          [
+            "",
+            "c06e9c4d-827a-4d5d-a550-af8c6d1db834"
+          ],
+          [
+            "",
+            "57b52cb0-09e3-46fa-9308-266ff29bdd93"
+          ],
+          [
+            "",
+            "caa714a2-66a6-4f98-85f5-9f0453b891be"
+          ]
+        ],
+        "timestamp": 1796247210.1896138,
+        "metadata": {
+          "changes": "Full rewrite",
+          "parent_metrics": {
+            "uniform": 0.945994380559174,
+            "weibull": 0.954020959269192,
+            "triplets": 0.9042939327911318,
+            "staged": 0.7213036551893612,
+            "uniform_excess_pct": 5.709461312284244,
+            "weibull_excess_pct": 4.820056287302897,
+            "triplets_excess_pct": 10.6,
+            "staged_excess_pct": 38.64,
+            "combined_score": 0.8814032319522147,
+            "validity": 1.0,
+            "eval_time": 0.11030793190002441
+          }
+        },
+        "artifacts": {},
+        "prompts": null,
+        "generation": 0
+      },
+      {
+        "id": "8262e5ba-8fab-4de2-af16-a934a35442fb",
+        "solution": "# EVOLVE-BLOCK-START\n\"\"\"Priority function for online bin packing (Best Fit with size-aware fragment avoidance).\"\"\"\n\nimport numpy as np\n\n\ndef priority(item: float, bins: np.ndarray) -> np.ndarray:\n    \"\"\"Score every candidate bin for the arriving item; the highest wins.\n\n    Uses Best Fit: prefer the bin with the smallest remaining space after\n    placement (tightest fit), but penalize residuals that are too small to be\n    useful for future items. The threshold scales with the item size, so small\n    items leave enough room for later larger items, while large items behave\n    like plain Best Fit.\n\n    Args:\n        item: size of the arriving item, as a fraction of bin capacity.\n        bins: remaining space of each open bin that can fit the item, in the\n            order the bins were opened, followed by one fresh empty bin\n            (value 1.0). Every entry is >= item.\n\n    Returns:\n        One score per entry of `bins` (same shape, finite values).\n    \"\"\"\n    residual = bins - item\n    # Avoid residuals that are too small to be useful. For small items, set a\n    # higher threshold to reserve space for future larger items.\n    threshold = max(0.05, item * 2.0)\n    penalty = 5.0 * np.maximum(0.0, threshold - residual)\n    score = -residual - penalty\n    return score\n\n# EVOLVE-BLOCK-END",
+        "language": "python",
+        "metrics": {
+          "uniform": 0.5294752612826176,
+          "weibull": 0.48981354235298424,
+          "triplets": 0.4035258160614818,
+          "staged": 0.6520758433140768,
+          "uniform_excess_pct": 88.88841326652168,
+          "weibull_excess_pct": 104.18217890016729,
+          "triplets_excess_pct": 148.0,
+          "staged_excess_pct": 53.36,
+          "combined_score": 0.5187226157527901,
+          "validity": 1.0,
+          "eval_time": 0.14284801483154297
+        },
+        "iteration_found": 10,
+        "parent_id": "57b52cb0-09e3-46fa-9308-266ff29bdd93",
+        "other_context_ids": [
+          "d9c688b6-8ba4-4f07-9e5e-5faacdcbcec5",
+          "c06e9c4d-827a-4d5d-a550-af8c6d1db834",
+          "b7bacb1f-2300-4e2c-a58e-69cec08da070",
+          "caa714a2-66a6-4f98-85f5-9f0453b891be"
+        ],
+        "parent_info": [
+          "",
+          "57b52cb0-09e3-46fa-9308-266ff29bdd93"
+        ],
+        "context_info": [
+          [
+            "",
+            "d9c688b6-8ba4-4f07-9e5e-5faacdcbcec5"
+          ],
+          [
+            "",
+            "c06e9c4d-827a-4d5d-a550-af8c6d1db834"
+          ],
+          [
+            "",
+            "b7bacb1f-2300-4e2c-a58e-69cec08da070"
+          ],
+          [
+            "",
+            "caa714a2-66a6-4f98-85f5-9f0453b891be"
+          ]
+        ],
+        "timestamp": 1796247263.5233498,
+        "metadata": {
+          "changes": "Full rewrite",
+          "parent_metrics": {
+            "uniform": 0.9513070411181074,
+            "weibull": 0.9580652753781624,
+            "triplets": 0.9042939327911318,
+            "staged": 0.7213036551893612,
+            "uniform_excess_pct": 5.119141140810221,
+            "weibull_excess_pct": 4.377302178385264,
+            "triplets_excess_pct": 10.6,
+            "staged_excess_pct": 38.64,
+            "combined_score": 0.8837424761191908,
+            "validity": 1.0,
+            "eval_time": 0.11124539375305176
+          }
+        },
+        "artifacts": {},
+        "prompts": null,
+        "generation": 0
+      },
+      {
+        "id": "2af82e98-471c-410d-a566-06ca3c429c54",
+        "solution": "# EVOLVE-BLOCK-START\n\"\"\"Priority function for online bin packing (Best Fit).\"\"\"\n\nimport numpy as np\n\n\ndef priority(item: float, bins: np.ndarray) -> np.ndarray:\n    \"\"\"Score every candidate bin for the arriving item; the highest wins.\n\n    Uses Best Fit: place the item into the bin with the smallest remaining\n    space that can still hold it, i.e. the tightest fit. The score of a bin is\n    the residual space left after placement (``bins - item``); the highest\n    score therefore corresponds to the smallest residual, which is exactly the\n    tightest-fitting bin.\n\n    Args:\n        item: size of the arriving item, as a fraction of bin capacity.\n        bins: remaining space of each open bin that can fit the item, in the\n            order the bins were opened, followed by one fresh empty bin\n            (value 1.0). Every entry is >= item.\n\n    Returns:\n        One score per entry of `bins` (same shape, finite values).\n    \"\"\"\n    residual = np.asarray(bins, dtype=float) - item\n    # Highest score = smallest residual after placement = tightest fit.\n    # np.argmax picks the earliest bin among ties.\n    return -residual\n\n# EVOLVE-BLOCK-END",
+        "language": "python",
+        "metrics": {
+          "uniform": 0.9513070411181074,
+          "weibull": 0.9580652753781624,
+          "triplets": 0.9042939327911318,
+          "staged": 0.7213036551893612,
+          "uniform_excess_pct": 5.119141140810221,
+          "weibull_excess_pct": 4.377302178385264,
+          "triplets_excess_pct": 10.6,
+          "staged_excess_pct": 38.64,
+          "combined_score": 0.8837424761191908,
+          "validity": 1.0,
+          "eval_time": 0.11582159996032715
+        },
+        "iteration_found": 11,
+        "parent_id": "d9c688b6-8ba4-4f07-9e5e-5faacdcbcec5",
+        "other_context_ids": [
+          "8262e5ba-8fab-4de2-af16-a934a35442fb",
+          "b7678f12-0981-4d6a-9839-aca192960a87",
+          "c06e9c4d-827a-4d5d-a550-af8c6d1db834",
+          "caa714a2-66a6-4f98-85f5-9f0453b891be"
+        ],
+        "parent_info": [
+          "",
+          "d9c688b6-8ba4-4f07-9e5e-5faacdcbcec5"
+        ],
+        "context_info": [
+          [
+            "",
+            "8262e5ba-8fab-4de2-af16-a934a35442fb"
+          ],
+          [
+            "",
+            "b7678f12-0981-4d6a-9839-aca192960a87"
+          ],
+          [
+            "",
+            "c06e9c4d-827a-4d5d-a550-af8c6d1db834"
+          ],
+          [
+            "",
+            "caa714a2-66a6-4f98-85f5-9f0453b891be"
+          ]
+        ],
+        "timestamp": 1796247328.540491,
+        "metadata": {
+          "changes": "Full rewrite",
+          "parent_metrics": {
+            "uniform": 0.8705829023170985,
+            "weibull": 0.8781935595710305,
+            "triplets": 0.8475063210855833,
+            "staged": 0.7006823194594226,
+            "uniform_excess_pct": 14.86677858496436,
+            "weibull_excess_pct": 13.87047044630755,
+            "triplets_excess_pct": 18.0,
+            "staged_excess_pct": 42.720000000000006,
+            "combined_score": 0.8242412756082836,
+            "validity": 1.0,
+            "eval_time": 0.16780853271484375
+          }
+        },
+        "artifacts": {},
+        "prompts": null,
+        "generation": 0
+      },
+      {
+        "id": "0968212a-8584-497c-a3fd-6a858196da8f",
+        "solution": "# EVOLVE-BLOCK-START\n\"\"\"Priority function for online bin packing.\"\"\"\n\nimport numpy as np\n\n\ndef priority(item: float, bins: np.ndarray) -> np.ndarray:\n    \"\"\"Score every candidate bin for the arriving item; the highest wins.\n\n    Uses Best Fit with fragment avoidance: prefer the bin with the smallest\n    residual space after placement, but heavily penalize bins left with a\n    residual below 0.1 so that unusable tiny fragments are avoided.\n\n    Args:\n        item: size of the arriving item, as a fraction of bin capacity.\n        bins: remaining space of each open bin that can fit the item, in the\n            order the bins were opened, followed by one fresh empty bin\n            (value 1.0). Every entry is >= item.\n\n    Returns:\n        One score per entry of `bins` (same shape, finite values).\n    \"\"\"\n    residual = np.asarray(bins, dtype=float) - item\n    penalty = 10.0 * np.maximum(0.0, 0.1 - residual)\n    score = -residual - penalty\n    return score\n\n# EVOLVE-BLOCK-END",
+        "language": "python",
+        "metrics": {
+          "uniform": 0.8705829023170985,
+          "weibull": 0.8781935595710305,
+          "triplets": 0.8475063210855833,
+          "staged": 0.7006823194594226,
+          "uniform_excess_pct": 14.86677858496436,
+          "weibull_excess_pct": 13.87047044630755,
+          "triplets_excess_pct": 18.0,
+          "staged_excess_pct": 42.720000000000006,
+          "combined_score": 0.8242412756082836,
+          "validity": 1.0,
+          "eval_time": 0.13054680824279785
+        },
+        "iteration_found": 12,
+        "parent_id": "b7678f12-0981-4d6a-9839-aca192960a87",
+        "other_context_ids": [
+          "d9c688b6-8ba4-4f07-9e5e-5faacdcbcec5",
+          "caa714a2-66a6-4f98-85f5-9f0453b891be",
+          "b7bacb1f-2300-4e2c-a58e-69cec08da070",
+          "c06e9c4d-827a-4d5d-a550-af8c6d1db834"
+        ],
+        "parent_info": [
+          "",
+          "b7678f12-0981-4d6a-9839-aca192960a87"
+        ],
+        "context_info": [
+          [
+            "",
+            "d9c688b6-8ba4-4f07-9e5e-5faacdcbcec5"
+          ],
+          [
+            "",
+            "caa714a2-66a6-4f98-85f5-9f0453b891be"
+          ],
+          [
+            "",
+            "b7bacb1f-2300-4e2c-a58e-69cec08da070"
+          ],
+          [
+            "",
+            "c06e9c4d-827a-4d5d-a550-af8c6d1db834"
+          ]
+        ],
+        "timestamp": 1796247439.0452797,
+        "metadata": {
+          "changes": "Full rewrite",
+          "parent_metrics": {
+            "uniform": 0.9513070411181074,
+            "weibull": 0.9580652753781624,
+            "triplets": 0.9042939327911318,
+            "staged": 0.7213036551893612,
+            "uniform_excess_pct": 5.119141140810221,
+            "weibull_excess_pct": 4.377302178385264,
+            "triplets_excess_pct": 10.6,
+            "staged_excess_pct": 38.64,
+            "combined_score": 0.8837424761191908,
+            "validity": 1.0,
+            "eval_time": 0.14973688125610352
+          }
+        },
+        "artifacts": {},
+        "prompts": null,
+        "generation": 0
+      },
+      {
+        "id": "f420599b-ffa9-4518-88f7-9053dc7682c9",
+        "solution": "# EVOLVE-BLOCK-START\n\"\"\"Priority function for online bin packing.\"\"\"\n\nimport numpy as np\n\n\ndef priority(item: float, bins: np.ndarray) -> np.ndarray:\n    \"\"\"Score candidate bins using Best Fit: smallest residual after placement wins.\n\n    The score is the negative of the residual space after placing the item.\n    The highest score corresponds to the tightest fit, which is the Best Fit\n    heuristic. Ties are resolved by the caller to the earliest bin.\n\n    Args:\n        item: Size of the arriving item as a fraction of bin capacity.\n        bins: Remaining space of open bins that can fit the item, in opening\n            order, followed by a fresh empty bin (value 1.0).\n\n    Returns:\n        Array of finite scores, one per candidate bin, same shape as `bins`.\n    \"\"\"\n    residual = np.asarray(bins, dtype=float) - item\n    return -residual\n\n# EVOLVE-BLOCK-END",
+        "language": "python",
+        "metrics": {
+          "uniform": 0.9513070411181074,
+          "weibull": 0.9580652753781624,
+          "triplets": 0.9042939327911318,
+          "staged": 0.7213036551893612,
+          "uniform_excess_pct": 5.119141140810221,
+          "weibull_excess_pct": 4.377302178385264,
+          "triplets_excess_pct": 10.6,
+          "staged_excess_pct": 38.64,
+          "combined_score": 0.8837424761191908,
+          "validity": 1.0,
+          "eval_time": 0.11549234390258789
+        },
+        "iteration_found": 14,
+        "parent_id": "d9c688b6-8ba4-4f07-9e5e-5faacdcbcec5",
+        "other_context_ids": [
+          "caa714a2-66a6-4f98-85f5-9f0453b891be",
+          "b7bacb1f-2300-4e2c-a58e-69cec08da070",
+          "0968212a-8584-497c-a3fd-6a858196da8f",
+          "b7678f12-0981-4d6a-9839-aca192960a87"
+        ],
+        "parent_info": [
+          "",
+          "d9c688b6-8ba4-4f07-9e5e-5faacdcbcec5"
+        ],
+        "context_info": [
+          [
+            "",
+            "caa714a2-66a6-4f98-85f5-9f0453b891be"
+          ],
+          [
+            "",
+            "b7bacb1f-2300-4e2c-a58e-69cec08da070"
+          ],
+          [
+            "",
+            "0968212a-8584-497c-a3fd-6a858196da8f"
+          ],
+          [
+            "",
+            "b7678f12-0981-4d6a-9839-aca192960a87"
+          ]
+        ],
+        "timestamp": 1796247462.6446314,
+        "metadata": {
+          "changes": "Full rewrite",
+          "parent_metrics": {
+            "uniform": 0.8705829023170985,
+            "weibull": 0.8781935595710305,
+            "triplets": 0.8475063210855833,
+            "staged": 0.7006823194594226,
+            "uniform_excess_pct": 14.86677858496436,
+            "weibull_excess_pct": 13.87047044630755,
+            "triplets_excess_pct": 18.0,
+            "staged_excess_pct": 42.720000000000006,
+            "combined_score": 0.8242412756082836,
+            "validity": 1.0,
+            "eval_time": 0.16780853271484375
+          }
+        },
+        "artifacts": {},
+        "prompts": null,
+        "generation": 0
+      }
+    ],
+    "population_size": 11,
+    "solution_score_summary": {
+      "best": 0.8837424761191908,
+      "q75": 0.8837424761191908,
+      "q50": 0.8273238038182505,
+      "q25": 0.8242412756082836,
+      "worst": 0.5187226157527901,
+      "score_tiers": {
+        "top": {
+          "threshold": "score >= 0.8837",
+          "pct_programs": 36.36363636363637
+        },
+        "upper_mid": {
+          "threshold": "0.8273 <= score < 0.8837",
+          "pct_programs": 18.181818181818183
+        },
+        "lower_mid": {
+          "threshold": "0.8242 <= score < 0.8273",
+          "pct_programs": 36.36363636363637
+        },
+        "bottom": {
+          "threshold": "score < 0.8242",
+          "pct_programs": 9.090909090909092
+        }
+      },
+      "unique_scores": 5
+    },
+    "avg_solutions_per_parent": 2.0,
+    "top_solution_scores": [
+      0.8837424761191908,
+      0.8837424761191908,
+      0.8837424761191908,
+      0.8837424761191908,
+      0.8814032319522147,
+      0.8273238038182505,
+      0.8242412756082836,
+      0.8242412756082836,
+      0.8242412756082836,
+      0.8242412756082836,
+      0.5187226157527901
+    ],
+    "recent_solution_stats": {
+      "num_recent_iterations": 11,
+      "execution_trace": [
+        {
+          "iteration": 0,
+          "program": [
+            "b7bacb1f-2300-4e2c-a58e-69cec08da070",
+            0.8814032319522147
+          ],
+          "parent": null,
+          "context": null
+        },
+        {
+          "iteration": 1,
+          "program": [
+            "57b52cb0-09e3-46fa-9308-266ff29bdd93",
+            0.8837424761191908
+          ],
+          "parent": [
+            "",
+            "b7bacb1f-2300-4e2c-a58e-69cec08da070",
+            0.8814032319522147
+          ],
+          "context": null
+        },
+        {
+          "iteration": 2,
+          "program": [
+            "caa714a2-66a6-4f98-85f5-9f0453b891be",
+            0.8273238038182505
+          ],
+          "parent": [
+            "",
+            "b7bacb1f-2300-4e2c-a58e-69cec08da070",
+            0.8814032319522147
+          ],
+          "context": [
+            [
+              "",
+              "57b52cb0-09e3-46fa-9308-266ff29bdd93",
+              0.8837424761191908
+            ]
+          ]
+        },
+        {
+          "iteration": 3,
+          "program": [
+            "b7678f12-0981-4d6a-9839-aca192960a87",
+            0.8837424761191908
+          ],
+          "parent": [
+            "",
+            "caa714a2-66a6-4f98-85f5-9f0453b891be",
+            0.8273238038182505
+          ],
+          "context": [
+            [
+              "",
+              "b7bacb1f-2300-4e2c-a58e-69cec08da070",
+              0.8814032319522147
+            ],
+            [
+              "",
+              "57b52cb0-09e3-46fa-9308-266ff29bdd93",
+              0.8837424761191908
+            ]
+          ]
+        },
+        {
+          "iteration": 7,
+          "program": [
+            "c06e9c4d-827a-4d5d-a550-af8c6d1db834",
+            0.8242412756082836
+          ],
+          "parent": [
+            "",
+            "b7bacb1f-2300-4e2c-a58e-69cec08da070",
+            0.8814032319522147
+          ],
+          "context": [
+            [
+              "",
+              "57b52cb0-09e3-46fa-9308-266ff29bdd93",
+              0.8837424761191908
+            ],
+            [
+              "",
+              "caa714a2-66a6-4f98-85f5-9f0453b891be",
+              0.8273238038182505
+            ],
+            [
+              "",
+              "b7678f12-0981-4d6a-9839-aca192960a87",
+              0.8837424761191908
+            ]
+          ]
+        },
+        {
+          "iteration": 8,
+          "program": [
+            "ad261bd1-e082-450e-a99c-ea1b3a1ee27f",
+            0.8242412756082836
+          ],
+          "parent": [
+            "",
+            "caa714a2-66a6-4f98-85f5-9f0453b891be",
+            0.8273238038182505
+          ],
+          "context": [
+            [
+              "",
+              "c06e9c4d-827a-4d5d-a550-af8c6d1db834",
+              0.8242412756082836
+            ],
+            [
+              "",
+              "b7bacb1f-2300-4e2c-a58e-69cec08da070",
+              0.8814032319522147
+            ],
+            [
+              "",
+              "57b52cb0-09e3-46fa-9308-266ff29bdd93",
+              0.8837424761191908
+            ],
+            [
+              "",
+              "b7678f12-0981-4d6a-9839-aca192960a87",
+              0.8837424761191908
+            ]
+          ]
+        },
+        {
+          "iteration": 9,
+          "program": [
+            "d9c688b6-8ba4-4f07-9e5e-5faacdcbcec5",
+            0.8242412756082836
+          ],
+          "parent": [
+            "",
+            "b7bacb1f-2300-4e2c-a58e-69cec08da070",
+            0.8814032319522147
+          ],
+          "context": [
+            [
+              "",
+              "ad261bd1-e082-450e-a99c-ea1b3a1ee27f",
+              0.8242412756082836
+            ],
+            [
+              "",
+              "c06e9c4d-827a-4d5d-a550-af8c6d1db834",
+              0.8242412756082836
+            ],
+            [
+              "",
+              "57b52cb0-09e3-46fa-9308-266ff29bdd93",
+              0.8837424761191908
+            ],
+            [
+              "",
+              "caa714a2-66a6-4f98-85f5-9f0453b891be",
+              0.8273238038182505
+            ]
+          ]
+        },
+        {
+          "iteration": 10,
+          "program": [
+            "8262e5ba-8fab-4de2-af16-a934a35442fb",
+            0.5187226157527901
+          ],
+          "parent": [
+            "",
+            "57b52cb0-09e3-46fa-9308-266ff29bdd93",
+            0.8837424761191908
+          ],
+          "context": [
+            [
+              "",
+              "d9c688b6-8ba4-4f07-9e5e-5faacdcbcec5",
+              0.8242412756082836
+            ],
+            [
+              "",
+              "c06e9c4d-827a-4d5d-a550-af8c6d1db834",
+              0.8242412756082836
+            ],
+            [
+              "",
+              "b7bacb1f-2300-4e2c-a58e-69cec08da070",
+              0.8814032319522147
+            ],
+            [
+              "",
+              "caa714a2-66a6-4f98-85f5-9f0453b891be",
+              0.8273238038182505
+            ]
+          ]
+        },
+        {
+          "iteration": 11,
+          "program": [
+            "2af82e98-471c-410d-a566-06ca3c429c54",
+            0.8837424761191908
+          ],
+          "parent": [
+            "",
+            "d9c688b6-8ba4-4f07-9e5e-5faacdcbcec5",
+            0.8242412756082836
+          ],
+          "context": [
+            [
+              "",
+              "8262e5ba-8fab-4de2-af16-a934a35442fb",
+              0.5187226157527901
+            ],
+            [
+              "",
+              "b7678f12-0981-4d6a-9839-aca192960a87",
+              0.8837424761191908
+            ],
+            [
+              "",
+              "c06e9c4d-827a-4d5d-a550-af8c6d1db834",
+              0.8242412756082836
+            ],
+            [
+              "",
+              "caa714a2-66a6-4f98-85f5-9f0453b891be",
+              0.8273238038182505
+            ]
+          ]
+        },
+        {
+          "iteration": 12,
+          "program": [
+            "0968212a-8584-497c-a3fd-6a858196da8f",
+            0.8242412756082836
+          ],
+          "parent": [
+            "",
+            "b7678f12-0981-4d6a-9839-aca192960a87",
+            0.8837424761191908
+          ],
+          "context": [
+            [
+              "",
+              "d9c688b6-8ba4-4f07-9e5e-5faacdcbcec5",
+              0.8242412756082836
+            ],
+            [
+              "",
+              "caa714a2-66a6-4f98-85f5-9f0453b891be",
+              0.8273238038182505
+            ],
+            [
+              "",
+              "b7bacb1f-2300-4e2c-a58e-69cec08da070",
+              0.8814032319522147
+            ],
+            [
+              "",
+              "c06e9c4d-827a-4d5d-a550-af8c6d1db834",
+              0.8242412756082836
+            ]
+          ]
+        },
+        {
+          "iteration": 14,
+          "program": [
+            "f420599b-ffa9-4518-88f7-9053dc7682c9",
+            0.8837424761191908
+          ],
+          "parent": [
+            "",
+            "d9c688b6-8ba4-4f07-9e5e-5faacdcbcec5",
+            0.8242412756082836
+          ],
+          "context": [
+            [
+              "",
+              "caa714a2-66a6-4f98-85f5-9f0453b891be",
+              0.8273238038182505
+            ],
+            [
+              "",
+              "b7bacb1f-2300-4e2c-a58e-69cec08da070",
+              0.8814032319522147
+            ],
+            [
+              "",
+              "0968212a-8584-497c-a3fd-6a858196da8f",
+              0.8242412756082836
+            ],
+            [
+              "",
+              "b7678f12-0981-4d6a-9839-aca192960a87",
+              0.8837424761191908
+            ]
+          ]
+        }
+      ],
+      "score_trajectory": [
+        0.8814032319522147,
+        0.8837424761191908,
+        0.8273238038182505,
+        0.8837424761191908,
+        0.8242412756082836,
+        0.8242412756082836,
+        0.8242412756082836,
+        0.5187226157527901,
+        0.8837424761191908,
+        0.8242412756082836,
+        0.8837424761191908
+      ],
+      "parent_scores": [
+        null,
+        0.8814032319522147,
+        0.8814032319522147,
+        0.8273238038182505,
+        0.8814032319522147,
+        0.8273238038182505,
+        0.8814032319522147,
+        0.8837424761191908,
+        0.8242412756082836,
+        0.8837424761191908,
+        0.8242412756082836
+      ],
+      "iterations_without_improvement": 14,
+      "improvement_threshold": 0.01,
+      "most_reused_parent_ratio": 0.4,
+      "most_reused_parent_score": 0.8814032319522147,
+      "most_reused_context_ratio": 0.6666666666666666,
+      "most_reused_context_score": 0.8273238038182505
+    }
+  },
+  "end_db_stats": {
+    "previous_programs": [
+      {
+        "id": "b7bacb1f-2300-4e2c-a58e-69cec08da070",
+        "solution": "# EVOLVE-BLOCK-START\n\"\"\"Priority function for online bin packing (starting point: First Fit).\"\"\"\n\nimport numpy as np\n\n\ndef priority(item: float, bins: np.ndarray) -> np.ndarray:\n    \"\"\"Score every candidate bin for the arriving item; the highest wins.\n\n    Args:\n        item: size of the arriving item, as a fraction of bin capacity.\n        bins: remaining space of each open bin that can fit the item, in the\n            order the bins were opened, followed by one fresh empty bin\n            (value 1.0). Every entry is >= item.\n\n    Returns:\n        One score per entry of `bins` (same shape, finite values).\n    \"\"\"\n    # First Fit: prefer the bin that was opened earliest.\n    return -np.arange(len(bins), dtype=float)\n\n\n# EVOLVE-BLOCK-END\n",
+        "language": "python",
+        "metrics": {
+          "uniform": 0.945994380559174,
+          "weibull": 0.954020959269192,
+          "triplets": 0.9042939327911318,
+          "staged": 0.7213036551893612,
+          "uniform_excess_pct": 5.709461312284244,
+          "weibull_excess_pct": 4.820056287302897,
+          "triplets_excess_pct": 10.6,
+          "staged_excess_pct": 38.64,
+          "combined_score": 0.8814032319522147,
+          "validity": 1.0,
+          "eval_time": 0.11030793190002441
+        },
+        "iteration_found": 0,
+        "parent_id": null,
+        "other_context_ids": null,
+        "parent_info": null,
+        "context_info": null,
+        "timestamp": 1796246552.330013,
+        "metadata": {},
+        "artifacts": {},
+        "prompts": null,
+        "generation": 0
+      },
+      {
+        "id": "57b52cb0-09e3-46fa-9308-266ff29bdd93",
+        "solution": "# EVOLVE-BLOCK-START\n\"\"\"Priority function for online bin packing (Best Fit).\"\"\"\n\nimport numpy as np\n\n\ndef priority(item: float, bins: np.ndarray) -> np.ndarray:\n    \"\"\"Score every candidate bin for the arriving item; the highest wins.\n\n    Uses Best Fit: prefer the bin with the smallest remaining space after\n    placement (tightest fit), which tends to reduce wasted space and improve\n    packing efficiency.\n\n    Args:\n        item: size of the arriving item, as a fraction of bin capacity.\n        bins: remaining space of each open bin that can fit the item, in the\n            order the bins were opened, followed by one fresh empty bin\n            (value 1.0). Every entry is >= item.\n\n    Returns:\n        One score per entry of `bins` (same shape, finite values).\n    \"\"\"\n    # Score = item - bins; highest score corresponds to smallest remaining\n    # after placement (tightest fit). Ties go to earliest entry via argmax.\n    return item - bins\n\n# EVOLVE-BLOCK-END",
+        "language": "python",
+        "metrics": {
+          "uniform": 0.9513070411181074,
+          "weibull": 0.9580652753781624,
+          "triplets": 0.9042939327911318,
+          "staged": 0.7213036551893612,
+          "uniform_excess_pct": 5.119141140810221,
+          "weibull_excess_pct": 4.377302178385264,
+          "triplets_excess_pct": 10.6,
+          "staged_excess_pct": 38.64,
+          "combined_score": 0.8837424761191908,
+          "validity": 1.0,
+          "eval_time": 0.11124539375305176
+        },
+        "iteration_found": 1,
+        "parent_id": "b7bacb1f-2300-4e2c-a58e-69cec08da070",
+        "other_context_ids": [],
+        "parent_info": [
+          "",
+          "b7bacb1f-2300-4e2c-a58e-69cec08da070"
+        ],
+        "context_info": [],
+        "timestamp": 1796246582.0780268,
+        "metadata": {
+          "changes": "Full rewrite",
+          "parent_metrics": {
+            "uniform": 0.945994380559174,
+            "weibull": 0.954020959269192,
+            "triplets": 0.9042939327911318,
+            "staged": 0.7213036551893612,
+            "uniform_excess_pct": 5.709461312284244,
+            "weibull_excess_pct": 4.820056287302897,
+            "triplets_excess_pct": 10.6,
+            "staged_excess_pct": 38.64,
+            "combined_score": 0.8814032319522147,
+            "validity": 1.0,
+            "eval_time": 0.11030793190002441
+          }
+        },
+        "artifacts": {},
+        "prompts": null,
+        "generation": 0
+      },
+      {
+        "id": "caa714a2-66a6-4f98-85f5-9f0453b891be",
+        "solution": "# EVOLVE-BLOCK-START\n\"\"\"Priority function for online bin packing.\"\"\"\n\nimport numpy as np\n\n\ndef priority(item: float, bins: np.ndarray) -> np.ndarray:\n    \"\"\"Score every candidate bin for the arriving item; the highest wins.\n\n    Uses a hybrid of Best Fit and First Fit with fragment avoidance.\n\n    The score is based on the residual space after placement (bins - item).\n    Smaller residuals are favored to reduce wasted space, but residuals below a\n    threshold (0.1) are penalized to avoid creating unusable fragments. A small\n    index-based term slightly prefers earlier opened bins, blending Best Fit\n    and First Fit behavior.\n\n    Args:\n        item: size of the arriving item, as a fraction of bin capacity.\n        bins: remaining space of each open bin that can fit the item, in the\n            order the bins were opened, followed by one fresh empty bin\n            (value 1.0). Every entry is >= item.\n\n    Returns:\n        One score per entry of `bins` (same shape, finite values).\n    \"\"\"\n    residual = bins - item\n    # Penalize residuals that are too small to be useful for future items.\n    penalty = 10.0 * np.maximum(0.0, 0.1 - residual)\n    # Small preference for earlier bins to blend Best Fit and First Fit.\n    score = -residual - penalty - 0.01 * np.arange(len(bins), dtype=float)\n    return score\n\n# EVOLVE-BLOCK-END",
+        "language": "python",
+        "metrics": {
+          "uniform": 0.8773614441664093,
+          "weibull": 0.8800897322663278,
+          "triplets": 0.850379265134998,
+          "staged": 0.7014647737052669,
+          "uniform_excess_pct": 13.978978537625512,
+          "weibull_excess_pct": 13.625616278194954,
+          "triplets_excess_pct": 17.6,
+          "staged_excess_pct": 42.56,
+          "combined_score": 0.8273238038182505,
+          "validity": 1.0,
+          "eval_time": 0.13962292671203613
+        },
+        "iteration_found": 2,
+        "parent_id": "b7bacb1f-2300-4e2c-a58e-69cec08da070",
+        "other_context_ids": [
+          "57b52cb0-09e3-46fa-9308-266ff29bdd93"
+        ],
+        "parent_info": [
+          "",
+          "b7bacb1f-2300-4e2c-a58e-69cec08da070"
+        ],
+        "context_info": [
+          [
+            "",
+            "57b52cb0-09e3-46fa-9308-266ff29bdd93"
+          ]
+        ],
+        "timestamp": 1796246683.5110013,
+        "metadata": {
+          "changes": "Full rewrite",
+          "parent_metrics": {
+            "uniform": 0.945994380559174,
+            "weibull": 0.954020959269192,
+            "triplets": 0.9042939327911318,
+            "staged": 0.7213036551893612,
+            "uniform_excess_pct": 5.709461312284244,
+            "weibull_excess_pct": 4.820056287302897,
+            "triplets_excess_pct": 10.6,
+            "staged_excess_pct": 38.64,
+            "combined_score": 0.8814032319522147,
+            "validity": 1.0,
+            "eval_time": 0.11030793190002441
+          }
+        },
+        "artifacts": {},
+        "prompts": null,
+        "generation": 0
+      },
+      {
+        "id": "b7678f12-0981-4d6a-9839-aca192960a87",
+        "solution": "# EVOLVE-BLOCK-START\n\"\"\"Priority function for online bin packing.\"\"\"\n\nimport numpy as np\n\n\ndef priority(item: float, bins: np.ndarray) -> np.ndarray:\n    \"\"\"Score every candidate bin for the arriving item; the highest wins.\n\n    Uses Best Fit: place the item into the bin with the smallest remaining\n    space that can still hold it, i.e. the tightest fit. The score of a bin is\n    the residual space left after placement (``bins - item``); the highest\n    score therefore corresponds to the smallest residual, which is exactly the\n    tightest-fitting bin.\n\n    Args:\n        item: size of the arriving item, as a fraction of bin capacity.\n        bins: remaining space of each open bin that can fit the item, in the\n            order the bins were opened, followed by one fresh empty bin\n            (value 1.0). Every entry is >= item.\n\n    Returns:\n        One score per entry of `bins` (same shape, finite values).\n    \"\"\"\n    residual = bins - item\n    # Highest score = smallest residual after placement = tightest fit.\n    # np.argmax picks the earliest bin among ties.\n    return -residual\n\n# EVOLVE-BLOCK-END",
+        "language": "python",
+        "metrics": {
+          "uniform": 0.9513070411181074,
+          "weibull": 0.9580652753781624,
+          "triplets": 0.9042939327911318,
+          "staged": 0.7213036551893612,
+          "uniform_excess_pct": 5.119141140810221,
+          "weibull_excess_pct": 4.377302178385264,
+          "triplets_excess_pct": 10.6,
+          "staged_excess_pct": 38.64,
+          "combined_score": 0.8837424761191908,
+          "validity": 1.0,
+          "eval_time": 0.14973688125610352
+        },
+        "iteration_found": 3,
+        "parent_id": "caa714a2-66a6-4f98-85f5-9f0453b891be",
+        "other_context_ids": [
+          "b7bacb1f-2300-4e2c-a58e-69cec08da070",
+          "57b52cb0-09e3-46fa-9308-266ff29bdd93"
+        ],
+        "parent_info": [
+          "",
+          "caa714a2-66a6-4f98-85f5-9f0453b891be"
+        ],
+        "context_info": [
+          [
+            "",
+            "b7bacb1f-2300-4e2c-a58e-69cec08da070"
+          ],
+          [
+            "",
+            "57b52cb0-09e3-46fa-9308-266ff29bdd93"
+          ]
+        ],
+        "timestamp": 1796246705.6407406,
+        "metadata": {
+          "changes": "Full rewrite",
+          "parent_metrics": {
+            "uniform": 0.8773614441664093,
+            "weibull": 0.8800897322663278,
+            "triplets": 0.850379265134998,
+            "staged": 0.7014647737052669,
+            "uniform_excess_pct": 13.978978537625512,
+            "weibull_excess_pct": 13.625616278194954,
+            "triplets_excess_pct": 17.6,
+            "staged_excess_pct": 42.56,
+            "combined_score": 0.8273238038182505,
+            "validity": 1.0,
+            "eval_time": 0.13962292671203613
+          }
+        },
+        "artifacts": {},
+        "prompts": null,
+        "generation": 0
+      },
+      {
+        "id": "c06e9c4d-827a-4d5d-a550-af8c6d1db834",
+        "solution": "# EVOLVE-BLOCK-START\n\"\"\"Priority function for online bin packing (Best Fit with fragment avoidance).\"\"\"\n\nimport numpy as np\n\n\ndef priority(item: float, bins: np.ndarray) -> np.ndarray:\n    \"\"\"Score every candidate bin for the arriving item; the highest wins.\n\n    Uses Best Fit: prefer the bin with the smallest remaining space after\n    placement (tightest fit), but penalize residuals below a small threshold\n    (0.1) to avoid creating unusable fragments. This helps prevent tiny\n    leftover spaces that cannot fit future items, improving overall packing\n    efficiency, especially when item sizes change over time.\n\n    Args:\n        item: size of the arriving item, as a fraction of bin capacity.\n        bins: remaining space of each open bin that can fit the item, in the\n            order the bins were opened, followed by one fresh empty bin\n            (value 1.0). Every entry is >= item.\n\n    Returns:\n        One score per entry of `bins` (same shape, finite values).\n    \"\"\"\n    residual = bins - item\n    penalty = 10.0 * np.maximum(0.0, 0.1 - residual)\n    score = -residual - penalty\n    return score\n\n# EVOLVE-BLOCK-END",
+        "language": "python",
+        "metrics": {
+          "uniform": 0.8705829023170985,
+          "weibull": 0.8781935595710305,
+          "triplets": 0.8475063210855833,
+          "staged": 0.7006823194594226,
+          "uniform_excess_pct": 14.86677858496436,
+          "weibull_excess_pct": 13.87047044630755,
+          "triplets_excess_pct": 18.0,
+          "staged_excess_pct": 42.720000000000006,
+          "combined_score": 0.8242412756082836,
+          "validity": 1.0,
+          "eval_time": 0.12996983528137207
+        },
+        "iteration_found": 7,
+        "parent_id": "b7bacb1f-2300-4e2c-a58e-69cec08da070",
+        "other_context_ids": [
+          "57b52cb0-09e3-46fa-9308-266ff29bdd93",
+          "caa714a2-66a6-4f98-85f5-9f0453b891be",
+          "b7678f12-0981-4d6a-9839-aca192960a87"
+        ],
+        "parent_info": [
+          "",
+          "b7bacb1f-2300-4e2c-a58e-69cec08da070"
+        ],
+        "context_info": [
+          [
+            "",
+            "57b52cb0-09e3-46fa-9308-266ff29bdd93"
+          ],
+          [
+            "",
+            "caa714a2-66a6-4f98-85f5-9f0453b891be"
+          ],
+          [
+            "",
+            "b7678f12-0981-4d6a-9839-aca192960a87"
+          ]
+        ],
+        "timestamp": 1796247095.620267,
+        "metadata": {
+          "changes": "Full rewrite",
+          "parent_metrics": {
+            "uniform": 0.945994380559174,
+            "weibull": 0.954020959269192,
+            "triplets": 0.9042939327911318,
+            "staged": 0.7213036551893612,
+            "uniform_excess_pct": 5.709461312284244,
+            "weibull_excess_pct": 4.820056287302897,
+            "triplets_excess_pct": 10.6,
+            "staged_excess_pct": 38.64,
+            "combined_score": 0.8814032319522147,
+            "validity": 1.0,
+            "eval_time": 0.11030793190002441
+          }
+        },
+        "artifacts": {},
+        "prompts": null,
+        "generation": 0
+      },
+      {
+        "id": "ad261bd1-e082-450e-a99c-ea1b3a1ee27f",
+        "solution": "# EVOLVE-BLOCK-START\n\"\"\"Priority function for online bin packing (Best Fit with fragment avoidance).\"\"\"\n\nimport numpy as np\n\n\ndef priority(item: float, bins: np.ndarray) -> np.ndarray:\n    \"\"\"Score every candidate bin for the arriving item; the highest wins.\n\n    Uses Best Fit: prefer the bin with the smallest remaining space after\n    placement (tightest fit), but penalize residuals below a small threshold\n    (0.1) to avoid creating unusable fragments.\n\n    Args:\n        item: size of the arriving item, as a fraction of bin capacity.\n        bins: remaining space of each open bin that can fit the item, in the\n            order the bins were opened, followed by one fresh empty bin\n            (value 1.0). Every entry is >= item.\n\n    Returns:\n        One score per entry of `bins` (same shape, finite values).\n    \"\"\"\n    residual = bins - item\n    penalty = 10.0 * np.maximum(0.0, 0.1 - residual)\n    score = -residual - penalty\n    return score\n\n# EVOLVE-BLOCK-END",
+        "language": "python",
+        "metrics": {
+          "uniform": 0.8705829023170985,
+          "weibull": 0.8781935595710305,
+          "triplets": 0.8475063210855833,
+          "staged": 0.7006823194594226,
+          "uniform_excess_pct": 14.86677858496436,
+          "weibull_excess_pct": 13.87047044630755,
+          "triplets_excess_pct": 18.0,
+          "staged_excess_pct": 42.720000000000006,
+          "combined_score": 0.8242412756082836,
+          "validity": 1.0,
+          "eval_time": 0.12947463989257812
+        },
+        "iteration_found": 8,
+        "parent_id": "caa714a2-66a6-4f98-85f5-9f0453b891be",
+        "other_context_ids": [
+          "c06e9c4d-827a-4d5d-a550-af8c6d1db834",
+          "b7bacb1f-2300-4e2c-a58e-69cec08da070",
+          "57b52cb0-09e3-46fa-9308-266ff29bdd93",
+          "b7678f12-0981-4d6a-9839-aca192960a87"
+        ],
+        "parent_info": [
+          "",
+          "caa714a2-66a6-4f98-85f5-9f0453b891be"
+        ],
+        "context_info": [
+          [
+            "",
+            "c06e9c4d-827a-4d5d-a550-af8c6d1db834"
+          ],
+          [
+            "",
+            "b7bacb1f-2300-4e2c-a58e-69cec08da070"
+          ],
+          [
+            "",
+            "57b52cb0-09e3-46fa-9308-266ff29bdd93"
+          ],
+          [
+            "",
+            "b7678f12-0981-4d6a-9839-aca192960a87"
+          ]
+        ],
+        "timestamp": 1796247182.541756,
+        "metadata": {
+          "changes": "Full rewrite",
+          "parent_metrics": {
+            "uniform": 0.8773614441664093,
+            "weibull": 0.8800897322663278,
+            "triplets": 0.850379265134998,
+            "staged": 0.7014647737052669,
+            "uniform_excess_pct": 13.978978537625512,
+            "weibull_excess_pct": 13.625616278194954,
+            "triplets_excess_pct": 17.6,
+            "staged_excess_pct": 42.56,
+            "combined_score": 0.8273238038182505,
+            "validity": 1.0,
+            "eval_time": 0.13962292671203613
+          }
+        },
+        "artifacts": {},
+        "prompts": null,
+        "generation": 0
+      },
+      {
+        "id": "d9c688b6-8ba4-4f07-9e5e-5faacdcbcec5",
+        "solution": "# EVOLVE-BLOCK-START\n\"\"\"Priority function for online bin packing (Best Fit with fragment avoidance).\"\"\"\n\nimport numpy as np\n\n\ndef priority(item: float, bins: np.ndarray) -> np.ndarray:\n    \"\"\"Score every candidate bin for the arriving item; the highest wins.\n\n    Uses Best Fit: prefer the bin with the smallest remaining space after\n    placement (tightest fit), but penalize residuals below a small threshold\n    (0.1) to avoid creating unusable fragments.\n\n    Args:\n        item: size of the arriving item, as a fraction of bin capacity.\n        bins: remaining space of each open bin that can fit the item, in the\n            order the bins were opened, followed by one fresh empty bin\n            (value 1.0). Every entry is >= item.\n\n    Returns:\n        One score per entry of `bins` (same shape, finite values).\n    \"\"\"\n    residual = np.asarray(bins, dtype=float) - item\n    penalty = 10.0 * np.maximum(0.0, 0.1 - residual)\n    score = -residual - penalty\n    return score\n\n# EVOLVE-BLOCK-END",
+        "language": "python",
+        "metrics": {
+          "uniform": 0.8705829023170985,
+          "weibull": 0.8781935595710305,
+          "triplets": 0.8475063210855833,
+          "staged": 0.7006823194594226,
+          "uniform_excess_pct": 14.86677858496436,
+          "weibull_excess_pct": 13.87047044630755,
+          "triplets_excess_pct": 18.0,
+          "staged_excess_pct": 42.720000000000006,
+          "combined_score": 0.8242412756082836,
+          "validity": 1.0,
+          "eval_time": 0.16780853271484375
+        },
+        "iteration_found": 9,
+        "parent_id": "b7bacb1f-2300-4e2c-a58e-69cec08da070",
+        "other_context_ids": [
+          "ad261bd1-e082-450e-a99c-ea1b3a1ee27f",
+          "c06e9c4d-827a-4d5d-a550-af8c6d1db834",
+          "57b52cb0-09e3-46fa-9308-266ff29bdd93",
+          "caa714a2-66a6-4f98-85f5-9f0453b891be"
+        ],
+        "parent_info": [
+          "",
+          "b7bacb1f-2300-4e2c-a58e-69cec08da070"
+        ],
+        "context_info": [
+          [
+            "",
+            "ad261bd1-e082-450e-a99c-ea1b3a1ee27f"
+          ],
+          [
+            "",
+            "c06e9c4d-827a-4d5d-a550-af8c6d1db834"
+          ],
+          [
+            "",
+            "57b52cb0-09e3-46fa-9308-266ff29bdd93"
+          ],
+          [
+            "",
+            "caa714a2-66a6-4f98-85f5-9f0453b891be"
+          ]
+        ],
+        "timestamp": 1796247210.1896138,
+        "metadata": {
+          "changes": "Full rewrite",
+          "parent_metrics": {
+            "uniform": 0.945994380559174,
+            "weibull": 0.954020959269192,
+            "triplets": 0.9042939327911318,
+            "staged": 0.7213036551893612,
+            "uniform_excess_pct": 5.709461312284244,
+            "weibull_excess_pct": 4.820056287302897,
+            "triplets_excess_pct": 10.6,
+            "staged_excess_pct": 38.64,
+            "combined_score": 0.8814032319522147,
+            "validity": 1.0,
+            "eval_time": 0.11030793190002441
+          }
+        },
+        "artifacts": {},
+        "prompts": null,
+        "generation": 0
+      },
+      {
+        "id": "8262e5ba-8fab-4de2-af16-a934a35442fb",
+        "solution": "# EVOLVE-BLOCK-START\n\"\"\"Priority function for online bin packing (Best Fit with size-aware fragment avoidance).\"\"\"\n\nimport numpy as np\n\n\ndef priority(item: float, bins: np.ndarray) -> np.ndarray:\n    \"\"\"Score every candidate bin for the arriving item; the highest wins.\n\n    Uses Best Fit: prefer the bin with the smallest remaining space after\n    placement (tightest fit), but penalize residuals that are too small to be\n    useful for future items. The threshold scales with the item size, so small\n    items leave enough room for later larger items, while large items behave\n    like plain Best Fit.\n\n    Args:\n        item: size of the arriving item, as a fraction of bin capacity.\n        bins: remaining space of each open bin that can fit the item, in the\n            order the bins were opened, followed by one fresh empty bin\n            (value 1.0). Every entry is >= item.\n\n    Returns:\n        One score per entry of `bins` (same shape, finite values).\n    \"\"\"\n    residual = bins - item\n    # Avoid residuals that are too small to be useful. For small items, set a\n    # higher threshold to reserve space for future larger items.\n    threshold = max(0.05, item * 2.0)\n    penalty = 5.0 * np.maximum(0.0, threshold - residual)\n    score = -residual - penalty\n    return score\n\n# EVOLVE-BLOCK-END",
+        "language": "python",
+        "metrics": {
+          "uniform": 0.5294752612826176,
+          "weibull": 0.48981354235298424,
+          "triplets": 0.4035258160614818,
+          "staged": 0.6520758433140768,
+          "uniform_excess_pct": 88.88841326652168,
+          "weibull_excess_pct": 104.18217890016729,
+          "triplets_excess_pct": 148.0,
+          "staged_excess_pct": 53.36,
+          "combined_score": 0.5187226157527901,
+          "validity": 1.0,
+          "eval_time": 0.14284801483154297
+        },
+        "iteration_found": 10,
+        "parent_id": "57b52cb0-09e3-46fa-9308-266ff29bdd93",
+        "other_context_ids": [
+          "d9c688b6-8ba4-4f07-9e5e-5faacdcbcec5",
+          "c06e9c4d-827a-4d5d-a550-af8c6d1db834",
+          "b7bacb1f-2300-4e2c-a58e-69cec08da070",
+          "caa714a2-66a6-4f98-85f5-9f0453b891be"
+        ],
+        "parent_info": [
+          "",
+          "57b52cb0-09e3-46fa-9308-266ff29bdd93"
+        ],
+        "context_info": [
+          [
+            "",
+            "d9c688b6-8ba4-4f07-9e5e-5faacdcbcec5"
+          ],
+          [
+            "",
+            "c06e9c4d-827a-4d5d-a550-af8c6d1db834"
+          ],
+          [
+            "",
+            "b7bacb1f-2300-4e2c-a58e-69cec08da070"
+          ],
+          [
+            "",
+            "caa714a2-66a6-4f98-85f5-9f0453b891be"
+          ]
+        ],
+        "timestamp": 1796247263.5233498,
+        "metadata": {
+          "changes": "Full rewrite",
+          "parent_metrics": {
+            "uniform": 0.9513070411181074,
+            "weibull": 0.9580652753781624,
+            "triplets": 0.9042939327911318,
+            "staged": 0.7213036551893612,
+            "uniform_excess_pct": 5.119141140810221,
+            "weibull_excess_pct": 4.377302178385264,
+            "triplets_excess_pct": 10.6,
+            "staged_excess_pct": 38.64,
+            "combined_score": 0.8837424761191908,
+            "validity": 1.0,
+            "eval_time": 0.11124539375305176
+          }
+        },
+        "artifacts": {},
+        "prompts": null,
+        "generation": 0
+      },
+      {
+        "id": "2af82e98-471c-410d-a566-06ca3c429c54",
+        "solution": "# EVOLVE-BLOCK-START\n\"\"\"Priority function for online bin packing (Best Fit).\"\"\"\n\nimport numpy as np\n\n\ndef priority(item: float, bins: np.ndarray) -> np.ndarray:\n    \"\"\"Score every candidate bin for the arriving item; the highest wins.\n\n    Uses Best Fit: place the item into the bin with the smallest remaining\n    space that can still hold it, i.e. the tightest fit. The score of a bin is\n    the residual space left after placement (``bins - item``); the highest\n    score therefore corresponds to the smallest residual, which is exactly the\n    tightest-fitting bin.\n\n    Args:\n        item: size of the arriving item, as a fraction of bin capacity.\n        bins: remaining space of each open bin that can fit the item, in the\n            order the bins were opened, followed by one fresh empty bin\n            (value 1.0). Every entry is >= item.\n\n    Returns:\n        One score per entry of `bins` (same shape, finite values).\n    \"\"\"\n    residual = np.asarray(bins, dtype=float) - item\n    # Highest score = smallest residual after placement = tightest fit.\n    # np.argmax picks the earliest bin among ties.\n    return -residual\n\n# EVOLVE-BLOCK-END",
+        "language": "python",
+        "metrics": {
+          "uniform": 0.9513070411181074,
+          "weibull": 0.9580652753781624,
+          "triplets": 0.9042939327911318,
+          "staged": 0.7213036551893612,
+          "uniform_excess_pct": 5.119141140810221,
+          "weibull_excess_pct": 4.377302178385264,
+          "triplets_excess_pct": 10.6,
+          "staged_excess_pct": 38.64,
+          "combined_score": 0.8837424761191908,
+          "validity": 1.0,
+          "eval_time": 0.11582159996032715
+        },
+        "iteration_found": 11,
+        "parent_id": "d9c688b6-8ba4-4f07-9e5e-5faacdcbcec5",
+        "other_context_ids": [
+          "8262e5ba-8fab-4de2-af16-a934a35442fb",
+          "b7678f12-0981-4d6a-9839-aca192960a87",
+          "c06e9c4d-827a-4d5d-a550-af8c6d1db834",
+          "caa714a2-66a6-4f98-85f5-9f0453b891be"
+        ],
+        "parent_info": [
+          "",
+          "d9c688b6-8ba4-4f07-9e5e-5faacdcbcec5"
+        ],
+        "context_info": [
+          [
+            "",
+            "8262e5ba-8fab-4de2-af16-a934a35442fb"
+          ],
+          [
+            "",
+            "b7678f12-0981-4d6a-9839-aca192960a87"
+          ],
+          [
+            "",
+            "c06e9c4d-827a-4d5d-a550-af8c6d1db834"
+          ],
+          [
+            "",
+            "caa714a2-66a6-4f98-85f5-9f0453b891be"
+          ]
+        ],
+        "timestamp": 1796247328.540491,
+        "metadata": {
+          "changes": "Full rewrite",
+          "parent_metrics": {
+            "uniform": 0.8705829023170985,
+            "weibull": 0.8781935595710305,
+            "triplets": 0.8475063210855833,
+            "staged": 0.7006823194594226,
+            "uniform_excess_pct": 14.86677858496436,
+            "weibull_excess_pct": 13.87047044630755,
+            "triplets_excess_pct": 18.0,
+            "staged_excess_pct": 42.720000000000006,
+            "combined_score": 0.8242412756082836,
+            "validity": 1.0,
+            "eval_time": 0.16780853271484375
+          }
+        },
+        "artifacts": {},
+        "prompts": null,
+        "generation": 0
+      },
+      {
+        "id": "0968212a-8584-497c-a3fd-6a858196da8f",
+        "solution": "# EVOLVE-BLOCK-START\n\"\"\"Priority function for online bin packing.\"\"\"\n\nimport numpy as np\n\n\ndef priority(item: float, bins: np.ndarray) -> np.ndarray:\n    \"\"\"Score every candidate bin for the arriving item; the highest wins.\n\n    Uses Best Fit with fragment avoidance: prefer the bin with the smallest\n    residual space after placement, but heavily penalize bins left with a\n    residual below 0.1 so that unusable tiny fragments are avoided.\n\n    Args:\n        item: size of the arriving item, as a fraction of bin capacity.\n        bins: remaining space of each open bin that can fit the item, in the\n            order the bins were opened, followed by one fresh empty bin\n            (value 1.0). Every entry is >= item.\n\n    Returns:\n        One score per entry of `bins` (same shape, finite values).\n    \"\"\"\n    residual = np.asarray(bins, dtype=float) - item\n    penalty = 10.0 * np.maximum(0.0, 0.1 - residual)\n    score = -residual - penalty\n    return score\n\n# EVOLVE-BLOCK-END",
+        "language": "python",
+        "metrics": {
+          "uniform": 0.8705829023170985,
+          "weibull": 0.8781935595710305,
+          "triplets": 0.8475063210855833,
+          "staged": 0.7006823194594226,
+          "uniform_excess_pct": 14.86677858496436,
+          "weibull_excess_pct": 13.87047044630755,
+          "triplets_excess_pct": 18.0,
+          "staged_excess_pct": 42.720000000000006,
+          "combined_score": 0.8242412756082836,
+          "validity": 1.0,
+          "eval_time": 0.13054680824279785
+        },
+        "iteration_found": 12,
+        "parent_id": "b7678f12-0981-4d6a-9839-aca192960a87",
+        "other_context_ids": [
+          "d9c688b6-8ba4-4f07-9e5e-5faacdcbcec5",
+          "caa714a2-66a6-4f98-85f5-9f0453b891be",
+          "b7bacb1f-2300-4e2c-a58e-69cec08da070",
+          "c06e9c4d-827a-4d5d-a550-af8c6d1db834"
+        ],
+        "parent_info": [
+          "",
+          "b7678f12-0981-4d6a-9839-aca192960a87"
+        ],
+        "context_info": [
+          [
+            "",
+            "d9c688b6-8ba4-4f07-9e5e-5faacdcbcec5"
+          ],
+          [
+            "",
+            "caa714a2-66a6-4f98-85f5-9f0453b891be"
+          ],
+          [
+            "",
+            "b7bacb1f-2300-4e2c-a58e-69cec08da070"
+          ],
+          [
+            "",
+            "c06e9c4d-827a-4d5d-a550-af8c6d1db834"
+          ]
+        ],
+        "timestamp": 1796247439.0452797,
+        "metadata": {
+          "changes": "Full rewrite",
+          "parent_metrics": {
+            "uniform": 0.9513070411181074,
+            "weibull": 0.9580652753781624,
+            "triplets": 0.9042939327911318,
+            "staged": 0.7213036551893612,
+            "uniform_excess_pct": 5.119141140810221,
+            "weibull_excess_pct": 4.377302178385264,
+            "triplets_excess_pct": 10.6,
+            "staged_excess_pct": 38.64,
+            "combined_score": 0.8837424761191908,
+            "validity": 1.0,
+            "eval_time": 0.14973688125610352
+          }
+        },
+        "artifacts": {},
+        "prompts": null,
+        "generation": 0
+      },
+      {
+        "id": "f420599b-ffa9-4518-88f7-9053dc7682c9",
+        "solution": "# EVOLVE-BLOCK-START\n\"\"\"Priority function for online bin packing.\"\"\"\n\nimport numpy as np\n\n\ndef priority(item: float, bins: np.ndarray) -> np.ndarray:\n    \"\"\"Score candidate bins using Best Fit: smallest residual after placement wins.\n\n    The score is the negative of the residual space after placing the item.\n    The highest score corresponds to the tightest fit, which is the Best Fit\n    heuristic. Ties are resolved by the caller to the earliest bin.\n\n    Args:\n        item: Size of the arriving item as a fraction of bin capacity.\n        bins: Remaining space of open bins that can fit the item, in opening\n            order, followed by a fresh empty bin (value 1.0).\n\n    Returns:\n        Array of finite scores, one per candidate bin, same shape as `bins`.\n    \"\"\"\n    residual = np.asarray(bins, dtype=float) - item\n    return -residual\n\n# EVOLVE-BLOCK-END",
+        "language": "python",
+        "metrics": {
+          "uniform": 0.9513070411181074,
+          "weibull": 0.9580652753781624,
+          "triplets": 0.9042939327911318,
+          "staged": 0.7213036551893612,
+          "uniform_excess_pct": 5.119141140810221,
+          "weibull_excess_pct": 4.377302178385264,
+          "triplets_excess_pct": 10.6,
+          "staged_excess_pct": 38.64,
+          "combined_score": 0.8837424761191908,
+          "validity": 1.0,
+          "eval_time": 0.11549234390258789
+        },
+        "iteration_found": 14,
+        "parent_id": "d9c688b6-8ba4-4f07-9e5e-5faacdcbcec5",
+        "other_context_ids": [
+          "caa714a2-66a6-4f98-85f5-9f0453b891be",
+          "b7bacb1f-2300-4e2c-a58e-69cec08da070",
+          "0968212a-8584-497c-a3fd-6a858196da8f",
+          "b7678f12-0981-4d6a-9839-aca192960a87"
+        ],
+        "parent_info": [
+          "",
+          "d9c688b6-8ba4-4f07-9e5e-5faacdcbcec5"
+        ],
+        "context_info": [
+          [
+            "",
+            "caa714a2-66a6-4f98-85f5-9f0453b891be"
+          ],
+          [
+            "",
+            "b7bacb1f-2300-4e2c-a58e-69cec08da070"
+          ],
+          [
+            "",
+            "0968212a-8584-497c-a3fd-6a858196da8f"
+          ],
+          [
+            "",
+            "b7678f12-0981-4d6a-9839-aca192960a87"
+          ]
+        ],
+        "timestamp": 1796247462.6446314,
+        "metadata": {
+          "changes": "Full rewrite",
+          "parent_metrics": {
+            "uniform": 0.8705829023170985,
+            "weibull": 0.8781935595710305,
+            "triplets": 0.8475063210855833,
+            "staged": 0.7006823194594226,
+            "uniform_excess_pct": 14.86677858496436,
+            "weibull_excess_pct": 13.87047044630755,
+            "triplets_excess_pct": 18.0,
+            "staged_excess_pct": 42.720000000000006,
+            "combined_score": 0.8242412756082836,
+            "validity": 1.0,
+            "eval_time": 0.16780853271484375
+          }
+        },
+        "artifacts": {},
+        "prompts": null,
+        "generation": 0
+      },
+      {
+        "id": "01307052-1330-4bf2-855c-d776a9f3fef2",
+        "solution": "# EVOLVE-BLOCK-START\n\"\"\"Priority function for online bin packing.\"\"\"\n\nimport numpy as np\n\n\ndef priority(item: float, bins: np.ndarray) -> np.ndarray:\n    \"\"\"Score candidate bins using Best Fit with gap avoidance.\n\n    The score is the negative of the residual after placement, so the highest\n    score corresponds to the smallest residual (tightest fit). To avoid\n    creating very small unusable gaps, open bins whose residual after placement\n    is below a threshold (proportional to the item size) receive a large penalty,\n    making them less attractive. The fresh bin (last entry) is never penalized.\n\n    Args:\n        item: Size of the arriving item as a fraction of bin capacity.\n        bins: Remaining space of open bins that can fit the item, in opening\n            order, followed by a fresh empty bin (value 1.0).\n\n    Returns:\n        Array of finite scores, one per entry of `bins`, same shape as `bins`.\n    \"\"\"\n    bins = np.asarray(bins, dtype=float)\n    after = bins - item\n    threshold = max(0.05, item * 0.1)\n    n = len(bins)\n    penalty = np.zeros(n)\n    open_mask = np.arange(n) < n - 1\n    penalty[open_mask & (after < threshold)] = 1.0\n    scores = -after - penalty\n    scores = np.nan_to_num(scores, nan=0.0, posinf=0.0, neginf=0.0)\n    return scores\n# EVOLVE-BLOCK-END",
+        "language": "python",
+        "metrics": {
+          "uniform": 0.89673866529605,
+          "weibull": 0.9031602716207425,
+          "triplets": 0.8333564830891035,
+          "staged": 0.6959984189688033,
+          "uniform_excess_pct": 11.515469228682047,
+          "weibull_excess_pct": 10.72254351708575,
+          "triplets_excess_pct": 20.0,
+          "staged_excess_pct": 43.68,
+          "combined_score": 0.8323134597436748,
+          "validity": 1.0,
+          "eval_time": 0.18285083770751953
+        },
+        "iteration_found": 15,
+        "parent_id": "2af82e98-471c-410d-a566-06ca3c429c54",
+        "other_context_ids": [
+          "f420599b-ffa9-4518-88f7-9053dc7682c9",
+          "57b52cb0-09e3-46fa-9308-266ff29bdd93",
+          "b7678f12-0981-4d6a-9839-aca192960a87",
+          "b7bacb1f-2300-4e2c-a58e-69cec08da070"
+        ],
+        "parent_info": [
+          "## IMPORTANT: YOU MUST FOLLOW THE FOLLOWING IN YOUR GENERATION, OTHERWISE THE SOLUTION WILL BE REJECTED.\n\n### Goal\nYou should keep the same fundamental approach and algorithm structure.\nDO NOT switch to a different problem formulation.\nFocus on REFINING / EXPLOITING the current approach: better inputs, additional polish, etc.\nThink through what is needed to SQUEEZE the last few percent of performance.\nUse sufficient computational budget for refinement.\n\n**Tools Available:**\nYou have access to a list of libraries. Use these tools to your advantage.\n- Choose library functions appropriate to the problem's structure and constraints.\n- Feel free to break from the existing code entirely \u2014 focus on correct library usage for the problem, not on preserving the current code's structure.\n\n**CRITICAL: IF A LIBRARY EXISTS FOR AN ALGORITHM, USE IT. DO NOT REIMPLEMENT MANUALLY. SEE THE EXAMPLES BELOW FOR RELEVANT LIBRARIES.**\n\n### Examples\nEXAMPLES OF REFINEMENT strategies (NOT LIMITED TO, PROPOSE YOUR OWN):\n- **Libraries / tools for refinement**: `numpy: np.argmax \u2194 numpy: np.array` for exact tie-breaking and batch evaluation; add polish via local search over bin assignments for small residual conflicts.\n- **Computational budget**: Increase iteration count for any heuristic that uses candidate generation; add a final post-processing pass to merge partially filled bins.\n- **Hyperparameter tuning**: Tune threshold ratios for Best Fit vs. Worst Fit; tune lookahead window size; tune residual utilization thresholds.\n- **Solver tolerances / convergence**: Tighten tie-breaking tolerance for equal-fit bins; add epsilon-greedy exploration among top-k candidate bins.\n- **Post-processing / polish**: After all items placed, run a local re-arrangement pass to empty the least-filled bins when possible; merge bins by re-fitting items.\n\n### Output\nYour solution MUST still be VALID / CORRECT for the same problem. A broken solution is worthless.\n\nFormat:\n1. REFINEMENT: Describe what you are refining.\n2. CODE: Implementation with refinement.\n",
+          "2af82e98-471c-410d-a566-06ca3c429c54"
+        ],
+        "context_info": [
+          [
+            "",
+            "f420599b-ffa9-4518-88f7-9053dc7682c9"
+          ],
+          [
+            "",
+            "57b52cb0-09e3-46fa-9308-266ff29bdd93"
+          ],
+          [
+            "",
+            "b7678f12-0981-4d6a-9839-aca192960a87"
+          ],
+          [
+            "",
+            "b7bacb1f-2300-4e2c-a58e-69cec08da070"
+          ]
+        ],
+        "timestamp": 1796247633.5937557,
+        "metadata": {
+          "changes": "Full rewrite",
+          "parent_metrics": {
+            "uniform": 0.9513070411181074,
+            "weibull": 0.9580652753781624,
+            "triplets": 0.9042939327911318,
+            "staged": 0.7213036551893612,
+            "uniform_excess_pct": 5.119141140810221,
+            "weibull_excess_pct": 4.377302178385264,
+            "triplets_excess_pct": 10.6,
+            "staged_excess_pct": 38.64,
+            "combined_score": 0.8837424761191908,
+            "validity": 1.0,
+            "eval_time": 0.11582159996032715
+          }
+        },
+        "artifacts": {},
+        "prompts": null,
+        "generation": 0
+      },
+      {
+        "id": "cce1f428-9dc9-40bd-b119-9f580c969665",
+        "solution": "# EVOLVE-BLOCK-START\n\"\"\"Priority function for online bin packing (Best Fit with size-weighted residual).\"\"\"\n\nimport numpy as np\n\n\ndef priority(item: float, bins: np.ndarray) -> np.ndarray:\n    \"\"\"Score every candidate bin for the arriving item; the highest wins.\n\n    Uses Best Fit: prefer the bin with the smallest remaining space after\n    placement (tightest fit), but with a size-weighted residual to better\n    handle larger items. A small slack penalty discourages overly tight fits\n    that might leave awkward gaps.\n\n    Args:\n        item: size of the arriving item, as a fraction of bin capacity.\n        bins: remaining space of each open bin that can fit the item, in the\n            order the bins were opened, followed by one fresh empty bin\n            (value 1.0). Every entry is >= item.\n\n    Returns:\n        One score per entry of `bins` (same shape, finite values).\n    \"\"\"\n    residual = bins - item\n    # Score = -residual * (1 + item) - small penalty based on slack.\n    # The first term ensures smallest residual wins; the second term slightly\n    # prefers bins with larger slack (less tight) to avoid overly tight fits.\n    return -residual * (1.0 + item) - 0.01 * (1.0 - bins)\n# EVOLVE-BLOCK-END",
+        "language": "python",
+        "metrics": {
+          "uniform": 0.9513070411181074,
+          "weibull": 0.9580652753781624,
+          "triplets": 0.9042939327911318,
+          "staged": 0.7213036551893612,
+          "uniform_excess_pct": 5.119141140810221,
+          "weibull_excess_pct": 4.377302178385264,
+          "triplets_excess_pct": 10.6,
+          "staged_excess_pct": 38.64,
+          "combined_score": 0.8837424761191908,
+          "validity": 1.0,
+          "eval_time": 0.15825438499450684
+        },
+        "iteration_found": 16,
+        "parent_id": "b7678f12-0981-4d6a-9839-aca192960a87",
+        "other_context_ids": [
+          "57b52cb0-09e3-46fa-9308-266ff29bdd93",
+          "2af82e98-471c-410d-a566-06ca3c429c54",
+          "b7bacb1f-2300-4e2c-a58e-69cec08da070",
+          "f420599b-ffa9-4518-88f7-9053dc7682c9"
+        ],
+        "parent_info": [
+          "## IMPORTANT: YOU MUST FOLLOW THE FOLLOWING IN YOUR GENERATION, OTHERWISE THE SOLUTION WILL BE REJECTED.\n\n### Goal\nYou should keep the same fundamental approach and algorithm structure.\nDO NOT switch to a different problem formulation.\nFocus on REFINING / EXPLOITING the current approach: better inputs, additional polish, etc.\nThink through what is needed to SQUEEZE the last few percent of performance.\nUse sufficient computational budget for refinement.\n\n**Tools Available:**\nYou have access to a list of libraries. Use these tools to your advantage.\n- Choose library functions appropriate to the problem's structure and constraints.\n- Feel free to break from the existing code entirely \u2014 focus on correct library usage for the problem, not on preserving the current code's structure.\n\n**CRITICAL: IF A LIBRARY EXISTS FOR AN ALGORITHM, USE IT. DO NOT REIMPLEMENT MANUALLY. SEE THE EXAMPLES BELOW FOR RELEVANT LIBRARIES.**\n\n### Examples\nEXAMPLES OF REFINEMENT strategies (NOT LIMITED TO, PROPOSE YOUR OWN):\n- **Libraries / tools for refinement**: `numpy: np.argmax \u2194 numpy: np.array` for exact tie-breaking and batch evaluation; add polish via local search over bin assignments for small residual conflicts.\n- **Computational budget**: Increase iteration count for any heuristic that uses candidate generation; add a final post-processing pass to merge partially filled bins.\n- **Hyperparameter tuning**: Tune threshold ratios for Best Fit vs. Worst Fit; tune lookahead window size; tune residual utilization thresholds.\n- **Solver tolerances / convergence**: Tighten tie-breaking tolerance for equal-fit bins; add epsilon-greedy exploration among top-k candidate bins.\n- **Post-processing / polish**: After all items placed, run a local re-arrangement pass to empty the least-filled bins when possible; merge bins by re-fitting items.\n\n### Output\nYour solution MUST still be VALID / CORRECT for the same problem. A broken solution is worthless.\n\nFormat:\n1. REFINEMENT: Describe what you are refining.\n2. CODE: Implementation with refinement.\n",
+          "b7678f12-0981-4d6a-9839-aca192960a87"
+        ],
+        "context_info": [
+          [
+            "",
+            "57b52cb0-09e3-46fa-9308-266ff29bdd93"
+          ],
+          [
+            "",
+            "2af82e98-471c-410d-a566-06ca3c429c54"
+          ],
+          [
+            "",
+            "b7bacb1f-2300-4e2c-a58e-69cec08da070"
+          ],
+          [
+            "",
+            "f420599b-ffa9-4518-88f7-9053dc7682c9"
+          ]
+        ],
+        "timestamp": 1796247818.6363275,
+        "metadata": {
+          "changes": "Full rewrite",
+          "parent_metrics": {
+            "uniform": 0.9513070411181074,
+            "weibull": 0.9580652753781624,
+            "triplets": 0.9042939327911318,
+            "staged": 0.7213036551893612,
+            "uniform_excess_pct": 5.119141140810221,
+            "weibull_excess_pct": 4.377302178385264,
+            "triplets_excess_pct": 10.6,
+            "staged_excess_pct": 38.64,
+            "combined_score": 0.8837424761191908,
+            "validity": 1.0,
+            "eval_time": 0.14973688125610352
+          }
+        },
+        "artifacts": {},
+        "prompts": null,
+        "generation": 0
+      },
+      {
+        "id": "86262ae2-85af-49b8-8154-5f5a5c2e262a",
+        "solution": "# EVOLVE-BLOCK-START\n\"\"\"Priority function for online bin packing.\"\"\"\n\nimport numpy as np\n\n\ndef priority(item: float, bins: np.ndarray) -> np.ndarray:\n    \"\"\"Score candidate bins using a size-aware best/worst fit rule.\n\n    For large items, the score is the negative residual after placement, so the\n    bin with the smallest residual (tightest fit) wins. For small items, the\n    score is the positive residual, so the bin with the largest residual wins.\n    This leaves more slack in bins for potential larger future items while\n    still using best fit for large items.\n\n    Args:\n        item: Size of the arriving item as a fraction of bin capacity.\n        bins: Remaining space of open bins that can fit the item, in opening\n            order, followed by a fresh empty bin (value 1.0).\n\n    Returns:\n        Array of finite scores, one per candidate bin, same shape as `bins`.\n    \"\"\"\n    residual = np.asarray(bins, dtype=float) - item\n    small_prob = 1.0 / (1.0 + np.exp((item - 0.32) / 0.2))\n    score = residual * (2.0 * small_prob - 1.0)\n    return score\n\n# EVOLVE-BLOCK-END",
+        "language": "python",
+        "metrics": {
+          "uniform": 0.8573750240178153,
+          "weibull": 0.8801107866063844,
+          "triplets": 0.5587730996380262,
+          "staged": 0.5358052091289027,
+          "uniform_excess_pct": 16.642378679642054,
+          "weibull_excess_pct": 13.62343521173672,
+          "triplets_excess_pct": 79.0,
+          "staged_excess_pct": 86.64,
+          "combined_score": 0.7080160298477822,
+          "validity": 1.0,
+          "eval_time": 0.12531399726867676
+        },
+        "iteration_found": 18,
+        "parent_id": "2af82e98-471c-410d-a566-06ca3c429c54",
+        "other_context_ids": [
+          "b7678f12-0981-4d6a-9839-aca192960a87",
+          "57b52cb0-09e3-46fa-9308-266ff29bdd93",
+          "cce1f428-9dc9-40bd-b119-9f580c969665",
+          "f420599b-ffa9-4518-88f7-9053dc7682c9"
+        ],
+        "parent_info": [
+          "## IMPORTANT: YOU MUST FOLLOW THE FOLLOWING IN YOUR GENERATION, OTHERWISE THE SOLUTION WILL BE REJECTED.\n\n### Goal\nYou should keep the same fundamental approach and algorithm structure.\nDO NOT switch to a different problem formulation.\nFocus on REFINING / EXPLOITING the current approach: better inputs, additional polish, etc.\nThink through what is needed to SQUEEZE the last few percent of performance.\nUse sufficient computational budget for refinement.\n\n**Tools Available:**\nYou have access to a list of libraries. Use these tools to your advantage.\n- Choose library functions appropriate to the problem's structure and constraints.\n- Feel free to break from the existing code entirely \u2014 focus on correct library usage for the problem, not on preserving the current code's structure.\n\n**CRITICAL: IF A LIBRARY EXISTS FOR AN ALGORITHM, USE IT. DO NOT REIMPLEMENT MANUALLY. SEE THE EXAMPLES BELOW FOR RELEVANT LIBRARIES.**\n\n### Examples\nEXAMPLES OF REFINEMENT strategies (NOT LIMITED TO, PROPOSE YOUR OWN):\n- **Libraries / tools for refinement**: `numpy: np.argmax \u2194 numpy: np.array` for exact tie-breaking and batch evaluation; add polish via local search over bin assignments for small residual conflicts.\n- **Computational budget**: Increase iteration count for any heuristic that uses candidate generation; add a final post-processing pass to merge partially filled bins.\n- **Hyperparameter tuning**: Tune threshold ratios for Best Fit vs. Worst Fit; tune lookahead window size; tune residual utilization thresholds.\n- **Solver tolerances / convergence**: Tighten tie-breaking tolerance for equal-fit bins; add epsilon-greedy exploration among top-k candidate bins.\n- **Post-processing / polish**: After all items placed, run a local re-arrangement pass to empty the least-filled bins when possible; merge bins by re-fitting items.\n\n### Output\nYour solution MUST still be VALID / CORRECT for the same problem. A broken solution is worthless.\n\nFormat:\n1. REFINEMENT: Describe what you are refining.\n2. CODE: Implementation with refinement.\n",
+          "2af82e98-471c-410d-a566-06ca3c429c54"
+        ],
+        "context_info": [
+          [
+            "",
+            "b7678f12-0981-4d6a-9839-aca192960a87"
+          ],
+          [
+            "",
+            "57b52cb0-09e3-46fa-9308-266ff29bdd93"
+          ],
+          [
+            "",
+            "cce1f428-9dc9-40bd-b119-9f580c969665"
+          ],
+          [
+            "",
+            "f420599b-ffa9-4518-88f7-9053dc7682c9"
+          ]
+        ],
+        "timestamp": 1796247901.3846734,
+        "metadata": {
+          "changes": "Full rewrite",
+          "parent_metrics": {
+            "uniform": 0.9513070411181074,
+            "weibull": 0.9580652753781624,
+            "triplets": 0.9042939327911318,
+            "staged": 0.7213036551893612,
+            "uniform_excess_pct": 5.119141140810221,
+            "weibull_excess_pct": 4.377302178385264,
+            "triplets_excess_pct": 10.6,
+            "staged_excess_pct": 38.64,
+            "combined_score": 0.8837424761191908,
+            "validity": 1.0,
+            "eval_time": 0.11582159996032715
+          }
+        },
+        "artifacts": {},
+        "prompts": null,
+        "generation": 0
+      },
+      {
+        "id": "f2863a9a-846d-4c7d-890b-33cd8169585a",
+        "solution": "# EVOLVE-BLOCK-START\n\"\"\"Priority function for online bin packing (Weighted Best Fit).\"\"\"\n\nimport numpy as np\n\n\ndef priority(item: float, bins: np.ndarray) -> np.ndarray:\n    \"\"\"Score every candidate bin for the arriving item; the highest wins.\n\n    Uses a weighted Best Fit: the score is the negative of the residual after\n    placement, weighted by (1 + item). Larger items get a higher weight, making\n    the function more aggressive about achieving tight fits for bigger items.\n\n    Args:\n        item: size of the arriving item, as a fraction of bin capacity.\n        bins: remaining space of each open bin that can fit the item, in the\n            order the bins were opened, followed by one fresh empty bin\n            (value 1.0). Choosing the last entry opens a new bin.\n\n    Returns:\n        One score per entry of `bins` (same shape, finite values).\n    \"\"\"\n    residual = bins - item\n    return -residual * (1.0 + item)\n# EVOLVE-BLOCK-END",
+        "language": "python",
+        "metrics": {
+          "uniform": 0.9513070411181074,
+          "weibull": 0.9580652753781624,
+          "triplets": 0.9042939327911318,
+          "staged": 0.7213036551893612,
+          "uniform_excess_pct": 5.119141140810221,
+          "weibull_excess_pct": 4.377302178385264,
+          "triplets_excess_pct": 10.6,
+          "staged_excess_pct": 38.64,
+          "combined_score": 0.8837424761191908,
+          "validity": 1.0,
+          "eval_time": 0.11855816841125488
+        },
+        "iteration_found": 19,
+        "parent_id": "b7678f12-0981-4d6a-9839-aca192960a87",
+        "other_context_ids": [
+          "cce1f428-9dc9-40bd-b119-9f580c969665",
+          "57b52cb0-09e3-46fa-9308-266ff29bdd93",
+          "f420599b-ffa9-4518-88f7-9053dc7682c9",
+          "2af82e98-471c-410d-a566-06ca3c429c54"
+        ],
+        "parent_info": [
+          "## IMPORTANT: YOU MUST FOLLOW THE FOLLOWING IN YOUR GENERATION, OTHERWISE THE SOLUTION WILL BE REJECTED.\n\n### Goal\nYou should keep the same fundamental approach and algorithm structure.\nDO NOT switch to a different problem formulation.\nFocus on REFINING / EXPLOITING the current approach: better inputs, additional polish, etc.\nThink through what is needed to SQUEEZE the last few percent of performance.\nUse sufficient computational budget for refinement.\n\n**Tools Available:**\nYou have access to a list of libraries. Use these tools to your advantage.\n- Choose library functions appropriate to the problem's structure and constraints.\n- Feel free to break from the existing code entirely \u2014 focus on correct library usage for the problem, not on preserving the current code's structure.\n\n**CRITICAL: IF A LIBRARY EXISTS FOR AN ALGORITHM, USE IT. DO NOT REIMPLEMENT MANUALLY. SEE THE EXAMPLES BELOW FOR RELEVANT LIBRARIES.**\n\n### Examples\nEXAMPLES OF REFINEMENT strategies (NOT LIMITED TO, PROPOSE YOUR OWN):\n- **Libraries / tools for refinement**: `numpy: np.argmax \u2194 numpy: np.array` for exact tie-breaking and batch evaluation; add polish via local search over bin assignments for small residual conflicts.\n- **Computational budget**: Increase iteration count for any heuristic that uses candidate generation; add a final post-processing pass to merge partially filled bins.\n- **Hyperparameter tuning**: Tune threshold ratios for Best Fit vs. Worst Fit; tune lookahead window size; tune residual utilization thresholds.\n- **Solver tolerances / convergence**: Tighten tie-breaking tolerance for equal-fit bins; add epsilon-greedy exploration among top-k candidate bins.\n- **Post-processing / polish**: After all items placed, run a local re-arrangement pass to empty the least-filled bins when possible; merge bins by re-fitting items.\n\n### Output\nYour solution MUST still be VALID / CORRECT for the same problem. A broken solution is worthless.\n\nFormat:\n1. REFINEMENT: Describe what you are refining.\n2. CODE: Implementation with refinement.\n",
+          "b7678f12-0981-4d6a-9839-aca192960a87"
+        ],
+        "context_info": [
+          [
+            "",
+            "cce1f428-9dc9-40bd-b119-9f580c969665"
+          ],
+          [
+            "",
+            "57b52cb0-09e3-46fa-9308-266ff29bdd93"
+          ],
+          [
+            "",
+            "f420599b-ffa9-4518-88f7-9053dc7682c9"
+          ],
+          [
+            "",
+            "2af82e98-471c-410d-a566-06ca3c429c54"
+          ]
+        ],
+        "timestamp": 1796248091.5404625,
+        "metadata": {
+          "changes": "Full rewrite",
+          "parent_metrics": {
+            "uniform": 0.9513070411181074,
+            "weibull": 0.9580652753781624,
+            "triplets": 0.9042939327911318,
+            "staged": 0.7213036551893612,
+            "uniform_excess_pct": 5.119141140810221,
+            "weibull_excess_pct": 4.377302178385264,
+            "triplets_excess_pct": 10.6,
+            "staged_excess_pct": 38.64,
+            "combined_score": 0.8837424761191908,
+            "validity": 1.0,
+            "eval_time": 0.14973688125610352
+          }
+        },
+        "artifacts": {},
+        "prompts": null,
+        "generation": 0
+      },
+      {
+        "id": "8b3e9d45-45fd-4163-b450-f1d946df88a4",
+        "solution": "# EVOLVE-BLOCK-START\n\"\"\"Priority function for online bin packing.\"\"\"\n\nimport numpy as np\n\n\ndef priority(item: float, bins: np.ndarray) -> np.ndarray:\n    \"\"\"Score candidate bins for the arriving item; the highest score wins.\n\n    Uses Best Fit for items >= 0.5. For smaller items, applies a minimum-residual\n    penalty to avoid overly tight fits that leave awkward small gaps, helping to\n    preserve room for future larger items.\n\n    Args:\n        item: Size of the arriving item as a fraction of bin capacity.\n        bins: Remaining space of open bins that can fit the item, in opening\n            order, followed by a fresh empty bin (value 1.0).\n\n    Returns:\n        Array of finite scores, one per candidate bin, same shape as `bins`.\n    \"\"\"\n    residual = bins - item\n    if item < 0.5:\n        threshold = max(0.05, item * 0.5)\n        penalty = np.maximum(0.0, threshold - residual)\n        # Higher score = smaller residual, but avoid residuals below threshold.\n        return -residual - 10.0 * penalty\n    else:\n        # Best Fit for larger items: highest score = smallest residual.\n        return -residual\n\n# EVOLVE-BLOCK-END",
+        "language": "python",
+        "metrics": {
+          "uniform": 0.8713294555228466,
+          "weibull": 0.8651266461005911,
+          "triplets": 0.7924209473815773,
+          "staged": 0.7171675927987564,
+          "uniform_excess_pct": 14.770160227476435,
+          "weibull_excess_pct": 15.591984313586787,
+          "triplets_excess_pct": 26.2,
+          "staged_excess_pct": 39.44,
+          "combined_score": 0.8115111604509428,
+          "validity": 1.0,
+          "eval_time": 0.1639542579650879
+        },
+        "iteration_found": 21,
+        "parent_id": "cce1f428-9dc9-40bd-b119-9f580c969665",
+        "other_context_ids": [
+          "f420599b-ffa9-4518-88f7-9053dc7682c9",
+          "b7678f12-0981-4d6a-9839-aca192960a87",
+          "57b52cb0-09e3-46fa-9308-266ff29bdd93",
+          "2af82e98-471c-410d-a566-06ca3c429c54"
+        ],
+        "parent_info": [
+          "## IMPORTANT: YOU MUST FOLLOW THE FOLLOWING IN YOUR GENERATION, OTHERWISE THE SOLUTION WILL BE REJECTED.\n\n### Goal\nYou should keep the same fundamental approach and algorithm structure.\nDO NOT switch to a different problem formulation.\nFocus on REFINING / EXPLOITING the current approach: better inputs, additional polish, etc.\nThink through what is needed to SQUEEZE the last few percent of performance.\nUse sufficient computational budget for refinement.\n\n**Tools Available:**\nYou have access to a list of libraries. Use these tools to your advantage.\n- Choose library functions appropriate to the problem's structure and constraints.\n- Feel free to break from the existing code entirely \u2014 focus on correct library usage for the problem, not on preserving the current code's structure.\n\n**CRITICAL: IF A LIBRARY EXISTS FOR AN ALGORITHM, USE IT. DO NOT REIMPLEMENT MANUALLY. SEE THE EXAMPLES BELOW FOR RELEVANT LIBRARIES.**\n\n### Examples\nEXAMPLES OF REFINEMENT strategies (NOT LIMITED TO, PROPOSE YOUR OWN):\n- **Libraries / tools for refinement**: `numpy: np.argmax \u2194 numpy: np.array` for exact tie-breaking and batch evaluation; add polish via local search over bin assignments for small residual conflicts.\n- **Computational budget**: Increase iteration count for any heuristic that uses candidate generation; add a final post-processing pass to merge partially filled bins.\n- **Hyperparameter tuning**: Tune threshold ratios for Best Fit vs. Worst Fit; tune lookahead window size; tune residual utilization thresholds.\n- **Solver tolerances / convergence**: Tighten tie-breaking tolerance for equal-fit bins; add epsilon-greedy exploration among top-k candidate bins.\n- **Post-processing / polish**: After all items placed, run a local re-arrangement pass to empty the least-filled bins when possible; merge bins by re-fitting items.\n\n### Output\nYour solution MUST still be VALID / CORRECT for the same problem. A broken solution is worthless.\n\nFormat:\n1. REFINEMENT: Describe what you are refining.\n2. CODE: Implementation with refinement.\n",
+          "cce1f428-9dc9-40bd-b119-9f580c969665"
+        ],
+        "context_info": [
+          [
+            "",
+            "f420599b-ffa9-4518-88f7-9053dc7682c9"
+          ],
+          [
+            "",
+            "b7678f12-0981-4d6a-9839-aca192960a87"
+          ],
+          [
+            "",
+            "57b52cb0-09e3-46fa-9308-266ff29bdd93"
+          ],
+          [
+            "",
+            "2af82e98-471c-410d-a566-06ca3c429c54"
+          ]
+        ],
+        "timestamp": 1796248191.028228,
+        "metadata": {
+          "changes": "Full rewrite",
+          "parent_metrics": {
+            "uniform": 0.9513070411181074,
+            "weibull": 0.9580652753781624,
+            "triplets": 0.9042939327911318,
+            "staged": 0.7213036551893612,
+            "uniform_excess_pct": 5.119141140810221,
+            "weibull_excess_pct": 4.377302178385264,
+            "triplets_excess_pct": 10.6,
+            "staged_excess_pct": 38.64,
+            "combined_score": 0.8837424761191908,
+            "validity": 1.0,
+            "eval_time": 0.15825438499450684
+          }
+        },
+        "artifacts": {},
+        "prompts": null,
+        "generation": 0
+      },
+      {
+        "id": "93ac86b7-f5c9-4c6b-9533-bee0e9e9e8ca",
+        "solution": "# EVOLVE-BLOCK-START\n\"\"\"Priority function for online bin packing with minimum residual reservation.\"\"\"\n\nimport numpy as np\n\n\ndef priority(item: float, bins: np.ndarray) -> np.ndarray:\n    \"\"\"Score candidate bins for the arriving item; the highest score wins.\n\n    Uses Best Fit as the base (smallest residual after placement wins), but for\n    smaller items (< 0.5) it enforces a minimum residual of 0.5 after placement.\n    This reserves space that can accommodate larger future items, which helps\n    when small items arrive before significantly larger ones.\n\n    Args:\n        item: Size of the arriving item as a fraction of bin capacity.\n        bins: Remaining space of each open bin that can fit the item, in opening\n            order, followed by a fresh empty bin (value 1.0).\n\n    Returns:\n        Array of finite scores, one per entry of `bins`, same shape as `bins`.\n    \"\"\"\n    bins = np.asarray(bins, dtype=float)\n    residual = bins - item\n    if item < 0.5:\n        min_res = np.maximum(0.0, 0.5 - residual)\n        score = -residual * (1.0 + item) - 1e6 * min_res\n    else:\n        score = -residual * (1.0 + item)\n    return score\n\n# EVOLVE-BLOCK-END",
+        "language": "python",
+        "metrics": {
+          "uniform": 0.7804209869202883,
+          "weibull": 0.6860131271932376,
+          "triplets": 0.3362514283144572,
+          "staged": 0.7139043515575544,
+          "uniform_excess_pct": 28.304202028885687,
+          "weibull_excess_pct": 45.79917464622905,
+          "triplets_excess_pct": 197.4,
+          "staged_excess_pct": 40.08,
+          "combined_score": 0.6291474734963843,
+          "validity": 1.0,
+          "eval_time": 0.16986370086669922
+        },
+        "iteration_found": 25,
+        "parent_id": "2af82e98-471c-410d-a566-06ca3c429c54",
+        "other_context_ids": [
+          "57b52cb0-09e3-46fa-9308-266ff29bdd93",
+          "f420599b-ffa9-4518-88f7-9053dc7682c9",
+          "cce1f428-9dc9-40bd-b119-9f580c969665",
+          "b7678f12-0981-4d6a-9839-aca192960a87"
+        ],
+        "parent_info": [
+          "## IMPORTANT: YOU MUST FOLLOW THE FOLLOWING IN YOUR GENERATION, OTHERWISE THE SOLUTION WILL BE REJECTED.\n\n### Goal\nYou should keep the same fundamental approach and algorithm structure.\nDO NOT switch to a different problem formulation.\nFocus on REFINING / EXPLOITING the current approach: better inputs, additional polish, etc.\nThink through what is needed to SQUEEZE the last few percent of performance.\nUse sufficient computational budget for refinement.\n\n**Tools Available:**\nYou have access to a list of libraries. Use these tools to your advantage.\n- Choose library functions appropriate to the problem's structure and constraints.\n- Feel free to break from the existing code entirely \u2014 focus on correct library usage for the problem, not on preserving the current code's structure.\n\n**CRITICAL: IF A LIBRARY EXISTS FOR AN ALGORITHM, USE IT. DO NOT REIMPLEMENT MANUALLY. SEE THE EXAMPLES BELOW FOR RELEVANT LIBRARIES.**\n\n### Examples\nEXAMPLES OF REFINEMENT strategies (NOT LIMITED TO, PROPOSE YOUR OWN):\n- **Libraries / tools for refinement**: `numpy: np.argmax \u2194 numpy: np.array` for exact tie-breaking and batch evaluation; add polish via local search over bin assignments for small residual conflicts.\n- **Computational budget**: Increase iteration count for any heuristic that uses candidate generation; add a final post-processing pass to merge partially filled bins.\n- **Hyperparameter tuning**: Tune threshold ratios for Best Fit vs. Worst Fit; tune lookahead window size; tune residual utilization thresholds.\n- **Solver tolerances / convergence**: Tighten tie-breaking tolerance for equal-fit bins; add epsilon-greedy exploration among top-k candidate bins.\n- **Post-processing / polish**: After all items placed, run a local re-arrangement pass to empty the least-filled bins when possible; merge bins by re-fitting items.\n\n### Output\nYour solution MUST still be VALID / CORRECT for the same problem. A broken solution is worthless.\n\nFormat:\n1. REFINEMENT: Describe what you are refining.\n2. CODE: Implementation with refinement.\n",
+          "2af82e98-471c-410d-a566-06ca3c429c54"
+        ],
+        "context_info": [
+          [
+            "",
+            "57b52cb0-09e3-46fa-9308-266ff29bdd93"
+          ],
+          [
+            "",
+            "f420599b-ffa9-4518-88f7-9053dc7682c9"
+          ],
+          [
+            "",
+            "cce1f428-9dc9-40bd-b119-9f580c969665"
+          ],
+          [
+            "",
+            "b7678f12-0981-4d6a-9839-aca192960a87"
+          ]
+        ],
+        "timestamp": 1796248824.6459963,
+        "metadata": {
+          "changes": "Full rewrite",
+          "parent_metrics": {
+            "uniform": 0.9513070411181074,
+            "weibull": 0.9580652753781624,
+            "triplets": 0.9042939327911318,
+            "staged": 0.7213036551893612,
+            "uniform_excess_pct": 5.119141140810221,
+            "weibull_excess_pct": 4.377302178385264,
+            "triplets_excess_pct": 10.6,
+            "staged_excess_pct": 38.64,
+            "combined_score": 0.8837424761191908,
+            "validity": 1.0,
+            "eval_time": 0.11582159996032715
+          }
+        },
+        "artifacts": {},
+        "prompts": null,
+        "generation": 0
+      },
+      {
+        "id": "33770f7d-f485-427a-bcd6-120170ed5c03",
+        "solution": "# EVOLVE-BLOCK-START\n\"\"\"Priority function for online bin packing.\"\"\"\n\nimport numpy as np\n\n\ndef priority(item: float, bins: np.ndarray) -> np.ndarray:\n    \"\"\"Score candidate bins for the arriving item; the highest score wins.\n\n    Uses a Best Fit variant that adapts to item size. The primary term prefers\n    the tightest fit (smallest residual after placement). A secondary term\n    penalizes bins that are already heavily used, scaled by (1 - item), so that\n    for small items we favour leaving larger gaps (helpful for anticipated\n    larger future items), while for larger items the tight-fit preference\n    dominates.\n\n    Args:\n        item: Size of the arriving item as a fraction of bin capacity.\n        bins: Remaining space of open bins that can fit the item, in opening\n            order, followed by a fresh empty bin (value 1.0).\n\n    Returns:\n        Array of finite scores, one per entry of `bins` (same shape).\n    \"\"\"\n    bins = np.asarray(bins, dtype=float)\n    residual = bins - item\n    used = 1.0 - bins\n    score = -residual * (1.0 + item) - 2.0 * used * (1.0 - item)\n    return score\n# EVOLVE-BLOCK-END",
+        "language": "python",
+        "metrics": {
+          "uniform": 0.8459622329557364,
+          "weibull": 0.8549738987488563,
+          "triplets": 0.5193037332622225,
+          "staged": 0.5221481612536321,
+          "uniform_excess_pct": 18.21600306389029,
+          "weibull_excess_pct": 16.967801272149803,
+          "triplets_excess_pct": 92.6,
+          "staged_excess_pct": 91.51999999999998,
+          "combined_score": 0.6855970065551118,
+          "validity": 1.0,
+          "eval_time": 0.14073610305786133
+        },
+        "iteration_found": 28,
+        "parent_id": "57b52cb0-09e3-46fa-9308-266ff29bdd93",
+        "other_context_ids": [
+          "f420599b-ffa9-4518-88f7-9053dc7682c9",
+          "cce1f428-9dc9-40bd-b119-9f580c969665",
+          "2af82e98-471c-410d-a566-06ca3c429c54",
+          "b7678f12-0981-4d6a-9839-aca192960a87"
+        ],
+        "parent_info": [
+          "## IMPORTANT: YOU MUST FOLLOW THE FOLLOWING IN YOUR GENERATION, OTHERWISE THE SOLUTION WILL BE REJECTED.\n\n### Goal\nYou should keep the same fundamental approach and algorithm structure.\nDO NOT switch to a different problem formulation.\nFocus on REFINING / EXPLOITING the current approach: better inputs, additional polish, etc.\nThink through what is needed to SQUEEZE the last few percent of performance.\nUse sufficient computational budget for refinement.\n\n**Tools Available:**\nYou have access to a list of libraries. Use these tools to your advantage.\n- Choose library functions appropriate to the problem's structure and constraints.\n- Feel free to break from the existing code entirely \u2014 focus on correct library usage for the problem, not on preserving the current code's structure.\n\n**CRITICAL: IF A LIBRARY EXISTS FOR AN ALGORITHM, USE IT. DO NOT REIMPLEMENT MANUALLY. SEE THE EXAMPLES BELOW FOR RELEVANT LIBRARIES.**\n\n### Examples\nEXAMPLES OF REFINEMENT strategies (NOT LIMITED TO, PROPOSE YOUR OWN):\n- **Libraries / tools for refinement**: `numpy: np.argmax \u2194 numpy: np.array` for exact tie-breaking and batch evaluation; add polish via local search over bin assignments for small residual conflicts.\n- **Computational budget**: Increase iteration count for any heuristic that uses candidate generation; add a final post-processing pass to merge partially filled bins.\n- **Hyperparameter tuning**: Tune threshold ratios for Best Fit vs. Worst Fit; tune lookahead window size; tune residual utilization thresholds.\n- **Solver tolerances / convergence**: Tighten tie-breaking tolerance for equal-fit bins; add epsilon-greedy exploration among top-k candidate bins.\n- **Post-processing / polish**: After all items placed, run a local re-arrangement pass to empty the least-filled bins when possible; merge bins by re-fitting items.\n\n### Output\nYour solution MUST still be VALID / CORRECT for the same problem. A broken solution is worthless.\n\nFormat:\n1. REFINEMENT: Describe what you are refining.\n2. CODE: Implementation with refinement.\n",
+          "57b52cb0-09e3-46fa-9308-266ff29bdd93"
+        ],
+        "context_info": [
+          [
+            "",
+            "f420599b-ffa9-4518-88f7-9053dc7682c9"
+          ],
+          [
+            "",
+            "cce1f428-9dc9-40bd-b119-9f580c969665"
+          ],
+          [
+            "",
+            "2af82e98-471c-410d-a566-06ca3c429c54"
+          ],
+          [
+            "",
+            "b7678f12-0981-4d6a-9839-aca192960a87"
+          ]
+        ],
+        "timestamp": 1796248927.0014758,
+        "metadata": {
+          "changes": "Full rewrite",
+          "parent_metrics": {
+            "uniform": 0.9513070411181074,
+            "weibull": 0.9580652753781624,
+            "triplets": 0.9042939327911318,
+            "staged": 0.7213036551893612,
+            "uniform_excess_pct": 5.119141140810221,
+            "weibull_excess_pct": 4.377302178385264,
+            "triplets_excess_pct": 10.6,
+            "staged_excess_pct": 38.64,
+            "combined_score": 0.8837424761191908,
+            "validity": 1.0,
+            "eval_time": 0.11124539375305176
+          }
+        },
+        "artifacts": {},
+        "prompts": null,
+        "generation": 0
+      },
+      {
+        "id": "7587ce67-762f-4d8f-ad0b-26685d5bc053",
+        "solution": "# EVOLVE-BLOCK-START\n\"\"\"Priority function for online bin packing.\"\"\"\n\nimport numpy as np\n\n\ndef priority(item: float, bins: np.ndarray) -> np.ndarray:\n    \"\"\"Score candidate bins using a size-aware target residual.\n\n    For each candidate bin, compute the residual after placing the item\n    (``bins - item``). Instead of always choosing the tightest fit, we aim for\n    a target post-placement residual that depends on the item size:\n\n    - Large items (> 0.5) are packed tightly (small target).\n    - Medium items are allowed a small slack.\n    - Small items are placed more loosely to leave room for future larger items.\n\n    The score is the negative squared distance from the actual post-placement\n    residual to the target, so the bin with the closest residual wins. This\n    generalizes Best Fit while reserving space for larger future items.\n\n    Args:\n        item: Size of the arriving item as a fraction of bin capacity.\n        bins: Remaining space of open bins that can fit the item, in opening\n            order, followed by a fresh empty bin (value 1.0).\n\n    Returns:\n        Array of finite scores, one per entry of `bins`, same shape as `bins`.\n    \"\"\"\n    bins = np.asarray(bins, dtype=float)\n    after = bins - item\n\n    if item > 0.5:\n        target = 0.05\n    elif item > 0.35:\n        target = 0.10\n    elif item > 0.2:\n        target = 0.20\n    elif item > 0.1:\n        target = 0.30\n    else:\n        target = 0.40\n\n    return -np.square(after - target)\n\n# EVOLVE-BLOCK-END",
+        "language": "python",
+        "metrics": {
+          "uniform": 0.8789185025804802,
+          "weibull": 0.8897422593162048,
+          "triplets": 0.9009878744392019,
+          "staged": 0.7188120017493427,
+          "uniform_excess_pct": 13.777002827196057,
+          "weibull_excess_pct": 12.396248764297743,
+          "triplets_excess_pct": 11.0,
+          "staged_excess_pct": 39.120000000000005,
+          "combined_score": 0.8471151595213073,
+          "validity": 1.0,
+          "eval_time": 0.12370061874389648
+        },
+        "iteration_found": 29,
+        "parent_id": "b7678f12-0981-4d6a-9839-aca192960a87",
+        "other_context_ids": [
+          "f420599b-ffa9-4518-88f7-9053dc7682c9",
+          "57b52cb0-09e3-46fa-9308-266ff29bdd93",
+          "cce1f428-9dc9-40bd-b119-9f580c969665",
+          "2af82e98-471c-410d-a566-06ca3c429c54"
+        ],
+        "parent_info": [
+          "## IMPORTANT: YOU MUST FOLLOW THE FOLLOWING IN YOUR GENERATION, OTHERWISE THE SOLUTION WILL BE REJECTED.\n\n### Goal\nYou should keep the same fundamental approach and algorithm structure.\nDO NOT switch to a different problem formulation.\nFocus on REFINING / EXPLOITING the current approach: better inputs, additional polish, etc.\nThink through what is needed to SQUEEZE the last few percent of performance.\nUse sufficient computational budget for refinement.\n\n**Tools Available:**\nYou have access to a list of libraries. Use these tools to your advantage.\n- Choose library functions appropriate to the problem's structure and constraints.\n- Feel free to break from the existing code entirely \u2014 focus on correct library usage for the problem, not on preserving the current code's structure.\n\n**CRITICAL: IF A LIBRARY EXISTS FOR AN ALGORITHM, USE IT. DO NOT REIMPLEMENT MANUALLY. SEE THE EXAMPLES BELOW FOR RELEVANT LIBRARIES.**\n\n### Examples\nEXAMPLES OF REFINEMENT strategies (NOT LIMITED TO, PROPOSE YOUR OWN):\n- **Libraries / tools for refinement**: `numpy: np.argmax \u2194 numpy: np.array` for exact tie-breaking and batch evaluation; add polish via local search over bin assignments for small residual conflicts.\n- **Computational budget**: Increase iteration count for any heuristic that uses candidate generation; add a final post-processing pass to merge partially filled bins.\n- **Hyperparameter tuning**: Tune threshold ratios for Best Fit vs. Worst Fit; tune lookahead window size; tune residual utilization thresholds.\n- **Solver tolerances / convergence**: Tighten tie-breaking tolerance for equal-fit bins; add epsilon-greedy exploration among top-k candidate bins.\n- **Post-processing / polish**: After all items placed, run a local re-arrangement pass to empty the least-filled bins when possible; merge bins by re-fitting items.\n\n### Output\nYour solution MUST still be VALID / CORRECT for the same problem. A broken solution is worthless.\n\nFormat:\n1. REFINEMENT: Describe what you are refining.\n2. CODE: Implementation with refinement.\n",
+          "b7678f12-0981-4d6a-9839-aca192960a87"
+        ],
+        "context_info": [
+          [
+            "",
+            "f420599b-ffa9-4518-88f7-9053dc7682c9"
+          ],
+          [
+            "",
+            "57b52cb0-09e3-46fa-9308-266ff29bdd93"
+          ],
+          [
+            "",
+            "cce1f428-9dc9-40bd-b119-9f580c969665"
+          ],
+          [
+            "",
+            "2af82e98-471c-410d-a566-06ca3c429c54"
+          ]
+        ],
+        "timestamp": 1796249013.9996686,
+        "metadata": {
+          "changes": "Full rewrite",
+          "parent_metrics": {
+            "uniform": 0.9513070411181074,
+            "weibull": 0.9580652753781624,
+            "triplets": 0.9042939327911318,
+            "staged": 0.7213036551893612,
+            "uniform_excess_pct": 5.119141140810221,
+            "weibull_excess_pct": 4.377302178385264,
+            "triplets_excess_pct": 10.6,
+            "staged_excess_pct": 38.64,
+            "combined_score": 0.8837424761191908,
+            "validity": 1.0,
+            "eval_time": 0.14973688125610352
+          }
+        },
+        "artifacts": {},
+        "prompts": null,
+        "generation": 0
+      },
+      {
+        "id": "770c3029-0ede-4c6a-b1a1-1b49d946b57d",
+        "solution": "# EVOLVE-BLOCK-START\n\"\"\"Priority function for online bin packing.\"\"\"\n\nimport numpy as np\n\n\ndef priority(item: float, bins: np.ndarray) -> np.ndarray:\n    \"\"\"Score every candidate bin for the arriving item; the highest wins.\n\n    Uses a Best-Fit-like rule with a penalty for bins that would become very\n    tight after placement. The score is the negative of the residual space,\n    minus a strong penalty when the residual would fall below a small threshold\n    (0.1). This discourages over-tight packing that could leave unusable gaps\n    for future, possibly larger, items. Bins that keep a healthier residual are\n    therefore preferred, while still favouring the tightest fit among acceptable\n    options.\n\n    Args:\n        item: Size of the arriving item as a fraction of bin capacity.\n        bins: Remaining space of open bins that can fit the item, in opening\n            order, followed by a fresh empty bin (value 1.0).\n\n    Returns:\n        Array of finite scores, one per candidate bin, same shape as `bins`.\n        The item is placed into the entry with the highest score.\n    \"\"\"\n    residual = np.asarray(bins, dtype=float) - item\n    # Penalty for bins that would become extremely tight (residual < 0.1).\n    tight_penalty = 10.0 * np.maximum(0.0, 0.1 - residual)\n    return -residual - tight_penalty\n\n# EVOLVE-BLOCK-END",
+        "language": "python",
+        "metrics": {
+          "uniform": 0.8705829023170985,
+          "weibull": 0.8781935595710305,
+          "triplets": 0.8475063210855833,
+          "staged": 0.7006823194594226,
+          "uniform_excess_pct": 14.86677858496436,
+          "weibull_excess_pct": 13.87047044630755,
+          "triplets_excess_pct": 18.0,
+          "staged_excess_pct": 42.720000000000006,
+          "combined_score": 0.8242412756082836,
+          "validity": 1.0,
+          "eval_time": 0.13066720962524414
+        },
+        "iteration_found": 30,
+        "parent_id": "cce1f428-9dc9-40bd-b119-9f580c969665",
+        "other_context_ids": [
+          "b7678f12-0981-4d6a-9839-aca192960a87",
+          "2af82e98-471c-410d-a566-06ca3c429c54",
+          "57b52cb0-09e3-46fa-9308-266ff29bdd93",
+          "f420599b-ffa9-4518-88f7-9053dc7682c9"
+        ],
+        "parent_info": [
+          "## IMPORTANT: YOU MUST FOLLOW THE FOLLOWING IN YOUR GENERATION, OTHERWISE THE SOLUTION WILL BE REJECTED.\n\n### Goal\nYou should keep the same fundamental approach and algorithm structure.\nDO NOT switch to a different problem formulation.\nFocus on REFINING / EXPLOITING the current approach: better inputs, additional polish, etc.\nThink through what is needed to SQUEEZE the last few percent of performance.\nUse sufficient computational budget for refinement.\n\n**Tools Available:**\nYou have access to a list of libraries. Use these tools to your advantage.\n- Choose library functions appropriate to the problem's structure and constraints.\n- Feel free to break from the existing code entirely \u2014 focus on correct library usage for the problem, not on preserving the current code's structure.\n\n**CRITICAL: IF A LIBRARY EXISTS FOR AN ALGORITHM, USE IT. DO NOT REIMPLEMENT MANUALLY. SEE THE EXAMPLES BELOW FOR RELEVANT LIBRARIES.**\n\n### Examples\nEXAMPLES OF REFINEMENT strategies (NOT LIMITED TO, PROPOSE YOUR OWN):\n- **Libraries / tools for refinement**: `numpy: np.argmax \u2194 numpy: np.array` for exact tie-breaking and batch evaluation; add polish via local search over bin assignments for small residual conflicts.\n- **Computational budget**: Increase iteration count for any heuristic that uses candidate generation; add a final post-processing pass to merge partially filled bins.\n- **Hyperparameter tuning**: Tune threshold ratios for Best Fit vs. Worst Fit; tune lookahead window size; tune residual utilization thresholds.\n- **Solver tolerances / convergence**: Tighten tie-breaking tolerance for equal-fit bins; add epsilon-greedy exploration among top-k candidate bins.\n- **Post-processing / polish**: After all items placed, run a local re-arrangement pass to empty the least-filled bins when possible; merge bins by re-fitting items.\n\n### Output\nYour solution MUST still be VALID / CORRECT for the same problem. A broken solution is worthless.\n\nFormat:\n1. REFINEMENT: Describe what you are refining.\n2. CODE: Implementation with refinement.\n",
+          "cce1f428-9dc9-40bd-b119-9f580c969665"
+        ],
+        "context_info": [
+          [
+            "",
+            "b7678f12-0981-4d6a-9839-aca192960a87"
+          ],
+          [
+            "",
+            "2af82e98-471c-410d-a566-06ca3c429c54"
+          ],
+          [
+            "",
+            "57b52cb0-09e3-46fa-9308-266ff29bdd93"
+          ],
+          [
+            "",
+            "f420599b-ffa9-4518-88f7-9053dc7682c9"
+          ]
+        ],
+        "timestamp": 1796249080.54649,
+        "metadata": {
+          "changes": "Full rewrite",
+          "parent_metrics": {
+            "uniform": 0.9513070411181074,
+            "weibull": 0.9580652753781624,
+            "triplets": 0.9042939327911318,
+            "staged": 0.7213036551893612,
+            "uniform_excess_pct": 5.119141140810221,
+            "weibull_excess_pct": 4.377302178385264,
+            "triplets_excess_pct": 10.6,
+            "staged_excess_pct": 38.64,
+            "combined_score": 0.8837424761191908,
+            "validity": 1.0,
+            "eval_time": 0.15825438499450684
+          }
+        },
+        "artifacts": {},
+        "prompts": null,
+        "generation": 0
+      }
+    ],
+    "population_size": 20,
+    "solution_score_summary": {
+      "best": 0.8837424761191908,
+      "q75": 0.8837424761191908,
+      "q50": 0.8257825397132671,
+      "q25": 0.8146936892402781,
+      "worst": 0.5187226157527901,
+      "score_tiers": {
+        "top": {
+          "threshold": "score >= 0.8837",
+          "pct_programs": 30.0
+        },
+        "upper_mid": {
+          "threshold": "0.8258 <= score < 0.8837",
+          "pct_programs": 20.0
+        },
+        "lower_mid": {
+          "threshold": "0.8147 <= score < 0.8258",
+          "pct_programs": 25.0
+        },
+        "bottom": {
+          "threshold": "score < 0.8147",
+          "pct_programs": 25.0
+        }
+      },
+      "unique_scores": 11
+    },
+    "avg_solutions_per_parent": 2.7142857142857144,
+    "top_solution_scores": [
+      0.8837424761191908,
+      0.8837424761191908,
+      0.8837424761191908,
+      0.8837424761191908,
+      0.8837424761191908,
+      0.8837424761191908,
+      0.8814032319522147,
+      0.8471151595213073,
+      0.8323134597436748,
+      0.8273238038182505,
+      0.8242412756082836,
+      0.8242412756082836,
+      0.8242412756082836,
+      0.8242412756082836,
+      0.8242412756082836,
+      0.8115111604509428,
+      0.7080160298477822,
+      0.6855970065551118,
+      0.6291474734963843,
+      0.5187226157527901
+    ],
+    "recent_solution_stats": {
+      "num_recent_iterations": 20,
+      "execution_trace": [
+        {
+          "iteration": 0,
+          "program": [
+            "b7bacb1f-2300-4e2c-a58e-69cec08da070",
+            0.8814032319522147
+          ],
+          "parent": null,
+          "context": null
+        },
+        {
+          "iteration": 1,
+          "program": [
+            "57b52cb0-09e3-46fa-9308-266ff29bdd93",
+            0.8837424761191908
+          ],
+          "parent": [
+            "",
+            "b7bacb1f-2300-4e2c-a58e-69cec08da070",
+            0.8814032319522147
+          ],
+          "context": null
+        },
+        {
+          "iteration": 2,
+          "program": [
+            "caa714a2-66a6-4f98-85f5-9f0453b891be",
+            0.8273238038182505
+          ],
+          "parent": [
+            "",
+            "b7bacb1f-2300-4e2c-a58e-69cec08da070",
+            0.8814032319522147
+          ],
+          "context": [
+            [
+              "",
+              "57b52cb0-09e3-46fa-9308-266ff29bdd93",
+              0.8837424761191908
+            ]
+          ]
+        },
+        {
+          "iteration": 3,
+          "program": [
+            "b7678f12-0981-4d6a-9839-aca192960a87",
+            0.8837424761191908
+          ],
+          "parent": [
+            "",
+            "caa714a2-66a6-4f98-85f5-9f0453b891be",
+            0.8273238038182505
+          ],
+          "context": [
+            [
+              "",
+              "b7bacb1f-2300-4e2c-a58e-69cec08da070",
+              0.8814032319522147
+            ],
+            [
+              "",
+              "57b52cb0-09e3-46fa-9308-266ff29bdd93",
+              0.8837424761191908
+            ]
+          ]
+        },
+        {
+          "iteration": 7,
+          "program": [
+            "c06e9c4d-827a-4d5d-a550-af8c6d1db834",
+            0.8242412756082836
+          ],
+          "parent": [
+            "",
+            "b7bacb1f-2300-4e2c-a58e-69cec08da070",
+            0.8814032319522147
+          ],
+          "context": [
+            [
+              "",
+              "57b52cb0-09e3-46fa-9308-266ff29bdd93",
+              0.8837424761191908
+            ],
+            [
+              "",
+              "caa714a2-66a6-4f98-85f5-9f0453b891be",
+              0.8273238038182505
+            ],
+            [
+              "",
+              "b7678f12-0981-4d6a-9839-aca192960a87",
+              0.8837424761191908
+            ]
+          ]
+        },
+        {
+          "iteration": 8,
+          "program": [
+            "ad261bd1-e082-450e-a99c-ea1b3a1ee27f",
+            0.8242412756082836
+          ],
+          "parent": [
+            "",
+            "caa714a2-66a6-4f98-85f5-9f0453b891be",
+            0.8273238038182505
+          ],
+          "context": [
+            [
+              "",
+              "c06e9c4d-827a-4d5d-a550-af8c6d1db834",
+              0.8242412756082836
+            ],
+            [
+              "",
+              "b7bacb1f-2300-4e2c-a58e-69cec08da070",
+              0.8814032319522147
+            ],
+            [
+              "",
+              "57b52cb0-09e3-46fa-9308-266ff29bdd93",
+              0.8837424761191908
+            ],
+            [
+              "",
+              "b7678f12-0981-4d6a-9839-aca192960a87",
+              0.8837424761191908
+            ]
+          ]
+        },
+        {
+          "iteration": 9,
+          "program": [
+            "d9c688b6-8ba4-4f07-9e5e-5faacdcbcec5",
+            0.8242412756082836
+          ],
+          "parent": [
+            "",
+            "b7bacb1f-2300-4e2c-a58e-69cec08da070",
+            0.8814032319522147
+          ],
+          "context": [
+            [
+              "",
+              "ad261bd1-e082-450e-a99c-ea1b3a1ee27f",
+              0.8242412756082836
+            ],
+            [
+              "",
+              "c06e9c4d-827a-4d5d-a550-af8c6d1db834",
+              0.8242412756082836
+            ],
+            [
+              "",
+              "57b52cb0-09e3-46fa-9308-266ff29bdd93",
+              0.8837424761191908
+            ],
+            [
+              "",
+              "caa714a2-66a6-4f98-85f5-9f0453b891be",
+              0.8273238038182505
+            ]
+          ]
+        },
+        {
+          "iteration": 10,
+          "program": [
+            "8262e5ba-8fab-4de2-af16-a934a35442fb",
+            0.5187226157527901
+          ],
+          "parent": [
+            "",
+            "57b52cb0-09e3-46fa-9308-266ff29bdd93",
+            0.8837424761191908
+          ],
+          "context": [
+            [
+              "",
+              "d9c688b6-8ba4-4f07-9e5e-5faacdcbcec5",
+              0.8242412756082836
+            ],
+            [
+              "",
+              "c06e9c4d-827a-4d5d-a550-af8c6d1db834",
+              0.8242412756082836
+            ],
+            [
+              "",
+              "b7bacb1f-2300-4e2c-a58e-69cec08da070",
+              0.8814032319522147
+            ],
+            [
+              "",
+              "caa714a2-66a6-4f98-85f5-9f0453b891be",
+              0.8273238038182505
+            ]
+          ]
+        },
+        {
+          "iteration": 11,
+          "program": [
+            "2af82e98-471c-410d-a566-06ca3c429c54",
+            0.8837424761191908
+          ],
+          "parent": [
+            "",
+            "d9c688b6-8ba4-4f07-9e5e-5faacdcbcec5",
+            0.8242412756082836
+          ],
+          "context": [
+            [
+              "",
+              "8262e5ba-8fab-4de2-af16-a934a35442fb",
+              0.5187226157527901
+            ],
+            [
+              "",
+              "b7678f12-0981-4d6a-9839-aca192960a87",
+              0.8837424761191908
+            ],
+            [
+              "",
+              "c06e9c4d-827a-4d5d-a550-af8c6d1db834",
+              0.8242412756082836
+            ],
+            [
+              "",
+              "caa714a2-66a6-4f98-85f5-9f0453b891be",
+              0.8273238038182505
+            ]
+          ]
+        },
+        {
+          "iteration": 12,
+          "program": [
+            "0968212a-8584-497c-a3fd-6a858196da8f",
+            0.8242412756082836
+          ],
+          "parent": [
+            "",
+            "b7678f12-0981-4d6a-9839-aca192960a87",
+            0.8837424761191908
+          ],
+          "context": [
+            [
+              "",
+              "d9c688b6-8ba4-4f07-9e5e-5faacdcbcec5",
+              0.8242412756082836
+            ],
+            [
+              "",
+              "caa714a2-66a6-4f98-85f5-9f0453b891be",
+              0.8273238038182505
+            ],
+            [
+              "",
+              "b7bacb1f-2300-4e2c-a58e-69cec08da070",
+              0.8814032319522147
+            ],
+            [
+              "",
+              "c06e9c4d-827a-4d5d-a550-af8c6d1db834",
+              0.8242412756082836
+            ]
+          ]
+        },
+        {
+          "iteration": 14,
+          "program": [
+            "f420599b-ffa9-4518-88f7-9053dc7682c9",
+            0.8837424761191908
+          ],
+          "parent": [
+            "",
+            "d9c688b6-8ba4-4f07-9e5e-5faacdcbcec5",
+            0.8242412756082836
+          ],
+          "context": [
+            [
+              "",
+              "caa714a2-66a6-4f98-85f5-9f0453b891be",
+              0.8273238038182505
+            ],
+            [
+              "",
+              "b7bacb1f-2300-4e2c-a58e-69cec08da070",
+              0.8814032319522147
+            ],
+            [
+              "",
+              "0968212a-8584-497c-a3fd-6a858196da8f",
+              0.8242412756082836
+            ],
+            [
+              "",
+              "b7678f12-0981-4d6a-9839-aca192960a87",
+              0.8837424761191908
+            ]
+          ]
+        },
+        {
+          "iteration": 15,
+          "program": [
+            "01307052-1330-4bf2-855c-d776a9f3fef2",
+            0.8323134597436748
+          ],
+          "parent": [
+            "## IMPORTANT: YOU MUST FOLLOW THE FOLLOWING IN YOUR GENERATION, OTHERWISE THE SOLUTION WILL BE REJECTED.\n\n### Goal\nYou should keep the same fundamental approach and algorithm structure.\nDO NOT switch to a different problem formulation.\nFocus on REFINING / EXPLOITING the current approach: better inputs, additional polish, etc.\nThink through what is needed to SQUEEZE the last few percent of performance.\nUse sufficient computational budget for refinement.\n\n**Tools Available:**\nYou have access to a list of libraries. Use these tools to your advantage.\n- Choose library functions appropriate to the problem's structure and constraints.\n- Feel free to break from the existing code entirely \u2014 focus on correct library usage for the problem, not on preserving the current code's structure.\n\n**CRITICAL: IF A LIBRARY EXISTS FOR AN ALGORITHM, USE IT. DO NOT REIMPLEMENT MANUALLY. SEE THE EXAMPLES BELOW FOR RELEVANT LIBRARIES.**\n\n### Examples\nEXAMPLES OF REFINEMENT strategies (NOT LIMITED TO, PROPOSE YOUR OWN):\n- **Libraries / tools for refinement**: `numpy: np.argmax \u2194 numpy: np.array` for exact tie-breaking and batch evaluation; add polish via local search over bin assignments for small residual conflicts.\n- **Computational budget**: Increase iteration count for any heuristic that uses candidate generation; add a final post-processing pass to merge partially filled bins.\n- **Hyperparameter tuning**: Tune threshold ratios for Best Fit vs. Worst Fit; tune lookahead window size; tune residual utilization thresholds.\n- **Solver tolerances / convergence**: Tighten tie-breaking tolerance for equal-fit bins; add epsilon-greedy exploration among top-k candidate bins.\n- **Post-processing / polish**: After all items placed, run a local re-arrangement pass to empty the least-filled bins when possible; merge bins by re-fitting items.\n\n### Output\nYour solution MUST still be VALID / CORRECT for the same problem. A broken solution is worthless.\n\nFormat:\n1. REFINEMENT: Describe what you are refining.\n2. CODE: Implementation with refinement.\n",
+            "2af82e98-471c-410d-a566-06ca3c429c54",
+            0.8837424761191908
+          ],
+          "context": [
+            [
+              "",
+              "f420599b-ffa9-4518-88f7-9053dc7682c9",
+              0.8837424761191908
+            ],
+            [
+              "",
+              "57b52cb0-09e3-46fa-9308-266ff29bdd93",
+              0.8837424761191908
+            ],
+            [
+              "",
+              "b7678f12-0981-4d6a-9839-aca192960a87",
+              0.8837424761191908
+            ],
+            [
+              "",
+              "b7bacb1f-2300-4e2c-a58e-69cec08da070",
+              0.8814032319522147
+            ]
+          ]
+        },
+        {
+          "iteration": 16,
+          "program": [
+            "cce1f428-9dc9-40bd-b119-9f580c969665",
+            0.8837424761191908
+          ],
+          "parent": [
+            "## IMPORTANT: YOU MUST FOLLOW THE FOLLOWING IN YOUR GENERATION, OTHERWISE THE SOLUTION WILL BE REJECTED.\n\n### Goal\nYou should keep the same fundamental approach and algorithm structure.\nDO NOT switch to a different problem formulation.\nFocus on REFINING / EXPLOITING the current approach: better inputs, additional polish, etc.\nThink through what is needed to SQUEEZE the last few percent of performance.\nUse sufficient computational budget for refinement.\n\n**Tools Available:**\nYou have access to a list of libraries. Use these tools to your advantage.\n- Choose library functions appropriate to the problem's structure and constraints.\n- Feel free to break from the existing code entirely \u2014 focus on correct library usage for the problem, not on preserving the current code's structure.\n\n**CRITICAL: IF A LIBRARY EXISTS FOR AN ALGORITHM, USE IT. DO NOT REIMPLEMENT MANUALLY. SEE THE EXAMPLES BELOW FOR RELEVANT LIBRARIES.**\n\n### Examples\nEXAMPLES OF REFINEMENT strategies (NOT LIMITED TO, PROPOSE YOUR OWN):\n- **Libraries / tools for refinement**: `numpy: np.argmax \u2194 numpy: np.array` for exact tie-breaking and batch evaluation; add polish via local search over bin assignments for small residual conflicts.\n- **Computational budget**: Increase iteration count for any heuristic that uses candidate generation; add a final post-processing pass to merge partially filled bins.\n- **Hyperparameter tuning**: Tune threshold ratios for Best Fit vs. Worst Fit; tune lookahead window size; tune residual utilization thresholds.\n- **Solver tolerances / convergence**: Tighten tie-breaking tolerance for equal-fit bins; add epsilon-greedy exploration among top-k candidate bins.\n- **Post-processing / polish**: After all items placed, run a local re-arrangement pass to empty the least-filled bins when possible; merge bins by re-fitting items.\n\n### Output\nYour solution MUST still be VALID / CORRECT for the same problem. A broken solution is worthless.\n\nFormat:\n1. REFINEMENT: Describe what you are refining.\n2. CODE: Implementation with refinement.\n",
+            "b7678f12-0981-4d6a-9839-aca192960a87",
+            0.8837424761191908
+          ],
+          "context": [
+            [
+              "",
+              "57b52cb0-09e3-46fa-9308-266ff29bdd93",
+              0.8837424761191908
+            ],
+            [
+              "",
+              "2af82e98-471c-410d-a566-06ca3c429c54",
+              0.8837424761191908
+            ],
+            [
+              "",
+              "b7bacb1f-2300-4e2c-a58e-69cec08da070",
+              0.8814032319522147
+            ],
+            [
+              "",
+              "f420599b-ffa9-4518-88f7-9053dc7682c9",
+              0.8837424761191908
+            ]
+          ]
+        },
+        {
+          "iteration": 18,
+          "program": [
+            "86262ae2-85af-49b8-8154-5f5a5c2e262a",
+            0.7080160298477822
+          ],
+          "parent": [
+            "## IMPORTANT: YOU MUST FOLLOW THE FOLLOWING IN YOUR GENERATION, OTHERWISE THE SOLUTION WILL BE REJECTED.\n\n### Goal\nYou should keep the same fundamental approach and algorithm structure.\nDO NOT switch to a different problem formulation.\nFocus on REFINING / EXPLOITING the current approach: better inputs, additional polish, etc.\nThink through what is needed to SQUEEZE the last few percent of performance.\nUse sufficient computational budget for refinement.\n\n**Tools Available:**\nYou have access to a list of libraries. Use these tools to your advantage.\n- Choose library functions appropriate to the problem's structure and constraints.\n- Feel free to break from the existing code entirely \u2014 focus on correct library usage for the problem, not on preserving the current code's structure.\n\n**CRITICAL: IF A LIBRARY EXISTS FOR AN ALGORITHM, USE IT. DO NOT REIMPLEMENT MANUALLY. SEE THE EXAMPLES BELOW FOR RELEVANT LIBRARIES.**\n\n### Examples\nEXAMPLES OF REFINEMENT strategies (NOT LIMITED TO, PROPOSE YOUR OWN):\n- **Libraries / tools for refinement**: `numpy: np.argmax \u2194 numpy: np.array` for exact tie-breaking and batch evaluation; add polish via local search over bin assignments for small residual conflicts.\n- **Computational budget**: Increase iteration count for any heuristic that uses candidate generation; add a final post-processing pass to merge partially filled bins.\n- **Hyperparameter tuning**: Tune threshold ratios for Best Fit vs. Worst Fit; tune lookahead window size; tune residual utilization thresholds.\n- **Solver tolerances / convergence**: Tighten tie-breaking tolerance for equal-fit bins; add epsilon-greedy exploration among top-k candidate bins.\n- **Post-processing / polish**: After all items placed, run a local re-arrangement pass to empty the least-filled bins when possible; merge bins by re-fitting items.\n\n### Output\nYour solution MUST still be VALID / CORRECT for the same problem. A broken solution is worthless.\n\nFormat:\n1. REFINEMENT: Describe what you are refining.\n2. CODE: Implementation with refinement.\n",
+            "2af82e98-471c-410d-a566-06ca3c429c54",
+            0.8837424761191908
+          ],
+          "context": [
+            [
+              "",
+              "b7678f12-0981-4d6a-9839-aca192960a87",
+              0.8837424761191908
+            ],
+            [
+              "",
+              "57b52cb0-09e3-46fa-9308-266ff29bdd93",
+              0.8837424761191908
+            ],
+            [
+              "",
+              "cce1f428-9dc9-40bd-b119-9f580c969665",
+              0.8837424761191908
+            ],
+            [
+              "",
+              "f420599b-ffa9-4518-88f7-9053dc7682c9",
+              0.8837424761191908
+            ]
+          ]
+        },
+        {
+          "iteration": 19,
+          "program": [
+            "f2863a9a-846d-4c7d-890b-33cd8169585a",
+            0.8837424761191908
+          ],
+          "parent": [
+            "## IMPORTANT: YOU MUST FOLLOW THE FOLLOWING IN YOUR GENERATION, OTHERWISE THE SOLUTION WILL BE REJECTED.\n\n### Goal\nYou should keep the same fundamental approach and algorithm structure.\nDO NOT switch to a different problem formulation.\nFocus on REFINING / EXPLOITING the current approach: better inputs, additional polish, etc.\nThink through what is needed to SQUEEZE the last few percent of performance.\nUse sufficient computational budget for refinement.\n\n**Tools Available:**\nYou have access to a list of libraries. Use these tools to your advantage.\n- Choose library functions appropriate to the problem's structure and constraints.\n- Feel free to break from the existing code entirely \u2014 focus on correct library usage for the problem, not on preserving the current code's structure.\n\n**CRITICAL: IF A LIBRARY EXISTS FOR AN ALGORITHM, USE IT. DO NOT REIMPLEMENT MANUALLY. SEE THE EXAMPLES BELOW FOR RELEVANT LIBRARIES.**\n\n### Examples\nEXAMPLES OF REFINEMENT strategies (NOT LIMITED TO, PROPOSE YOUR OWN):\n- **Libraries / tools for refinement**: `numpy: np.argmax \u2194 numpy: np.array` for exact tie-breaking and batch evaluation; add polish via local search over bin assignments for small residual conflicts.\n- **Computational budget**: Increase iteration count for any heuristic that uses candidate generation; add a final post-processing pass to merge partially filled bins.\n- **Hyperparameter tuning**: Tune threshold ratios for Best Fit vs. Worst Fit; tune lookahead window size; tune residual utilization thresholds.\n- **Solver tolerances / convergence**: Tighten tie-breaking tolerance for equal-fit bins; add epsilon-greedy exploration among top-k candidate bins.\n- **Post-processing / polish**: After all items placed, run a local re-arrangement pass to empty the least-filled bins when possible; merge bins by re-fitting items.\n\n### Output\nYour solution MUST still be VALID / CORRECT for the same problem. A broken solution is worthless.\n\nFormat:\n1. REFINEMENT: Describe what you are refining.\n2. CODE: Implementation with refinement.\n",
+            "b7678f12-0981-4d6a-9839-aca192960a87",
+            0.8837424761191908
+          ],
+          "context": [
+            [
+              "",
+              "cce1f428-9dc9-40bd-b119-9f580c969665",
+              0.8837424761191908
+            ],
+            [
+              "",
+              "57b52cb0-09e3-46fa-9308-266ff29bdd93",
+              0.8837424761191908
+            ],
+            [
+              "",
+              "f420599b-ffa9-4518-88f7-9053dc7682c9",
+              0.8837424761191908
+            ],
+            [
+              "",
+              "2af82e98-471c-410d-a566-06ca3c429c54",
+              0.8837424761191908
+            ]
+          ]
+        },
+        {
+          "iteration": 21,
+          "program": [
+            "8b3e9d45-45fd-4163-b450-f1d946df88a4",
+            0.8115111604509428
+          ],
+          "parent": [
+            "## IMPORTANT: YOU MUST FOLLOW THE FOLLOWING IN YOUR GENERATION, OTHERWISE THE SOLUTION WILL BE REJECTED.\n\n### Goal\nYou should keep the same fundamental approach and algorithm structure.\nDO NOT switch to a different problem formulation.\nFocus on REFINING / EXPLOITING the current approach: better inputs, additional polish, etc.\nThink through what is needed to SQUEEZE the last few percent of performance.\nUse sufficient computational budget for refinement.\n\n**Tools Available:**\nYou have access to a list of libraries. Use these tools to your advantage.\n- Choose library functions appropriate to the problem's structure and constraints.\n- Feel free to break from the existing code entirely \u2014 focus on correct library usage for the problem, not on preserving the current code's structure.\n\n**CRITICAL: IF A LIBRARY EXISTS FOR AN ALGORITHM, USE IT. DO NOT REIMPLEMENT MANUALLY. SEE THE EXAMPLES BELOW FOR RELEVANT LIBRARIES.**\n\n### Examples\nEXAMPLES OF REFINEMENT strategies (NOT LIMITED TO, PROPOSE YOUR OWN):\n- **Libraries / tools for refinement**: `numpy: np.argmax \u2194 numpy: np.array` for exact tie-breaking and batch evaluation; add polish via local search over bin assignments for small residual conflicts.\n- **Computational budget**: Increase iteration count for any heuristic that uses candidate generation; add a final post-processing pass to merge partially filled bins.\n- **Hyperparameter tuning**: Tune threshold ratios for Best Fit vs. Worst Fit; tune lookahead window size; tune residual utilization thresholds.\n- **Solver tolerances / convergence**: Tighten tie-breaking tolerance for equal-fit bins; add epsilon-greedy exploration among top-k candidate bins.\n- **Post-processing / polish**: After all items placed, run a local re-arrangement pass to empty the least-filled bins when possible; merge bins by re-fitting items.\n\n### Output\nYour solution MUST still be VALID / CORRECT for the same problem. A broken solution is worthless.\n\nFormat:\n1. REFINEMENT: Describe what you are refining.\n2. CODE: Implementation with refinement.\n",
+            "cce1f428-9dc9-40bd-b119-9f580c969665",
+            0.8837424761191908
+          ],
+          "context": [
+            [
+              "",
+              "f420599b-ffa9-4518-88f7-9053dc7682c9",
+              0.8837424761191908
+            ],
+            [
+              "",
+              "b7678f12-0981-4d6a-9839-aca192960a87",
+              0.8837424761191908
+            ],
+            [
+              "",
+              "57b52cb0-09e3-46fa-9308-266ff29bdd93",
+              0.8837424761191908
+            ],
+            [
+              "",
+              "2af82e98-471c-410d-a566-06ca3c429c54",
+              0.8837424761191908
+            ]
+          ]
+        },
+        {
+          "iteration": 25,
+          "program": [
+            "93ac86b7-f5c9-4c6b-9533-bee0e9e9e8ca",
+            0.6291474734963843
+          ],
+          "parent": [
+            "## IMPORTANT: YOU MUST FOLLOW THE FOLLOWING IN YOUR GENERATION, OTHERWISE THE SOLUTION WILL BE REJECTED.\n\n### Goal\nYou should keep the same fundamental approach and algorithm structure.\nDO NOT switch to a different problem formulation.\nFocus on REFINING / EXPLOITING the current approach: better inputs, additional polish, etc.\nThink through what is needed to SQUEEZE the last few percent of performance.\nUse sufficient computational budget for refinement.\n\n**Tools Available:**\nYou have access to a list of libraries. Use these tools to your advantage.\n- Choose library functions appropriate to the problem's structure and constraints.\n- Feel free to break from the existing code entirely \u2014 focus on correct library usage for the problem, not on preserving the current code's structure.\n\n**CRITICAL: IF A LIBRARY EXISTS FOR AN ALGORITHM, USE IT. DO NOT REIMPLEMENT MANUALLY. SEE THE EXAMPLES BELOW FOR RELEVANT LIBRARIES.**\n\n### Examples\nEXAMPLES OF REFINEMENT strategies (NOT LIMITED TO, PROPOSE YOUR OWN):\n- **Libraries / tools for refinement**: `numpy: np.argmax \u2194 numpy: np.array` for exact tie-breaking and batch evaluation; add polish via local search over bin assignments for small residual conflicts.\n- **Computational budget**: Increase iteration count for any heuristic that uses candidate generation; add a final post-processing pass to merge partially filled bins.\n- **Hyperparameter tuning**: Tune threshold ratios for Best Fit vs. Worst Fit; tune lookahead window size; tune residual utilization thresholds.\n- **Solver tolerances / convergence**: Tighten tie-breaking tolerance for equal-fit bins; add epsilon-greedy exploration among top-k candidate bins.\n- **Post-processing / polish**: After all items placed, run a local re-arrangement pass to empty the least-filled bins when possible; merge bins by re-fitting items.\n\n### Output\nYour solution MUST still be VALID / CORRECT for the same problem. A broken solution is worthless.\n\nFormat:\n1. REFINEMENT: Describe what you are refining.\n2. CODE: Implementation with refinement.\n",
+            "2af82e98-471c-410d-a566-06ca3c429c54",
+            0.8837424761191908
+          ],
+          "context": [
+            [
+              "",
+              "57b52cb0-09e3-46fa-9308-266ff29bdd93",
+              0.8837424761191908
+            ],
+            [
+              "",
+              "f420599b-ffa9-4518-88f7-9053dc7682c9",
+              0.8837424761191908
+            ],
+            [
+              "",
+              "cce1f428-9dc9-40bd-b119-9f580c969665",
+              0.8837424761191908
+            ],
+            [
+              "",
+              "b7678f12-0981-4d6a-9839-aca192960a87",
+              0.8837424761191908
+            ]
+          ]
+        },
+        {
+          "iteration": 28,
+          "program": [
+            "33770f7d-f485-427a-bcd6-120170ed5c03",
+            0.6855970065551118
+          ],
+          "parent": [
+            "## IMPORTANT: YOU MUST FOLLOW THE FOLLOWING IN YOUR GENERATION, OTHERWISE THE SOLUTION WILL BE REJECTED.\n\n### Goal\nYou should keep the same fundamental approach and algorithm structure.\nDO NOT switch to a different problem formulation.\nFocus on REFINING / EXPLOITING the current approach: better inputs, additional polish, etc.\nThink through what is needed to SQUEEZE the last few percent of performance.\nUse sufficient computational budget for refinement.\n\n**Tools Available:**\nYou have access to a list of libraries. Use these tools to your advantage.\n- Choose library functions appropriate to the problem's structure and constraints.\n- Feel free to break from the existing code entirely \u2014 focus on correct library usage for the problem, not on preserving the current code's structure.\n\n**CRITICAL: IF A LIBRARY EXISTS FOR AN ALGORITHM, USE IT. DO NOT REIMPLEMENT MANUALLY. SEE THE EXAMPLES BELOW FOR RELEVANT LIBRARIES.**\n\n### Examples\nEXAMPLES OF REFINEMENT strategies (NOT LIMITED TO, PROPOSE YOUR OWN):\n- **Libraries / tools for refinement**: `numpy: np.argmax \u2194 numpy: np.array` for exact tie-breaking and batch evaluation; add polish via local search over bin assignments for small residual conflicts.\n- **Computational budget**: Increase iteration count for any heuristic that uses candidate generation; add a final post-processing pass to merge partially filled bins.\n- **Hyperparameter tuning**: Tune threshold ratios for Best Fit vs. Worst Fit; tune lookahead window size; tune residual utilization thresholds.\n- **Solver tolerances / convergence**: Tighten tie-breaking tolerance for equal-fit bins; add epsilon-greedy exploration among top-k candidate bins.\n- **Post-processing / polish**: After all items placed, run a local re-arrangement pass to empty the least-filled bins when possible; merge bins by re-fitting items.\n\n### Output\nYour solution MUST still be VALID / CORRECT for the same problem. A broken solution is worthless.\n\nFormat:\n1. REFINEMENT: Describe what you are refining.\n2. CODE: Implementation with refinement.\n",
+            "57b52cb0-09e3-46fa-9308-266ff29bdd93",
+            0.8837424761191908
+          ],
+          "context": [
+            [
+              "",
+              "f420599b-ffa9-4518-88f7-9053dc7682c9",
+              0.8837424761191908
+            ],
+            [
+              "",
+              "cce1f428-9dc9-40bd-b119-9f580c969665",
+              0.8837424761191908
+            ],
+            [
+              "",
+              "2af82e98-471c-410d-a566-06ca3c429c54",
+              0.8837424761191908
+            ],
+            [
+              "",
+              "b7678f12-0981-4d6a-9839-aca192960a87",
+              0.8837424761191908
+            ]
+          ]
+        },
+        {
+          "iteration": 29,
+          "program": [
+            "7587ce67-762f-4d8f-ad0b-26685d5bc053",
+            0.8471151595213073
+          ],
+          "parent": [
+            "## IMPORTANT: YOU MUST FOLLOW THE FOLLOWING IN YOUR GENERATION, OTHERWISE THE SOLUTION WILL BE REJECTED.\n\n### Goal\nYou should keep the same fundamental approach and algorithm structure.\nDO NOT switch to a different problem formulation.\nFocus on REFINING / EXPLOITING the current approach: better inputs, additional polish, etc.\nThink through what is needed to SQUEEZE the last few percent of performance.\nUse sufficient computational budget for refinement.\n\n**Tools Available:**\nYou have access to a list of libraries. Use these tools to your advantage.\n- Choose library functions appropriate to the problem's structure and constraints.\n- Feel free to break from the existing code entirely \u2014 focus on correct library usage for the problem, not on preserving the current code's structure.\n\n**CRITICAL: IF A LIBRARY EXISTS FOR AN ALGORITHM, USE IT. DO NOT REIMPLEMENT MANUALLY. SEE THE EXAMPLES BELOW FOR RELEVANT LIBRARIES.**\n\n### Examples\nEXAMPLES OF REFINEMENT strategies (NOT LIMITED TO, PROPOSE YOUR OWN):\n- **Libraries / tools for refinement**: `numpy: np.argmax \u2194 numpy: np.array` for exact tie-breaking and batch evaluation; add polish via local search over bin assignments for small residual conflicts.\n- **Computational budget**: Increase iteration count for any heuristic that uses candidate generation; add a final post-processing pass to merge partially filled bins.\n- **Hyperparameter tuning**: Tune threshold ratios for Best Fit vs. Worst Fit; tune lookahead window size; tune residual utilization thresholds.\n- **Solver tolerances / convergence**: Tighten tie-breaking tolerance for equal-fit bins; add epsilon-greedy exploration among top-k candidate bins.\n- **Post-processing / polish**: After all items placed, run a local re-arrangement pass to empty the least-filled bins when possible; merge bins by re-fitting items.\n\n### Output\nYour solution MUST still be VALID / CORRECT for the same problem. A broken solution is worthless.\n\nFormat:\n1. REFINEMENT: Describe what you are refining.\n2. CODE: Implementation with refinement.\n",
+            "b7678f12-0981-4d6a-9839-aca192960a87",
+            0.8837424761191908
+          ],
+          "context": [
+            [
+              "",
+              "f420599b-ffa9-4518-88f7-9053dc7682c9",
+              0.8837424761191908
+            ],
+            [
+              "",
+              "57b52cb0-09e3-46fa-9308-266ff29bdd93",
+              0.8837424761191908
+            ],
+            [
+              "",
+              "cce1f428-9dc9-40bd-b119-9f580c969665",
+              0.8837424761191908
+            ],
+            [
+              "",
+              "2af82e98-471c-410d-a566-06ca3c429c54",
+              0.8837424761191908
+            ]
+          ]
+        },
+        {
+          "iteration": 30,
+          "program": [
+            "770c3029-0ede-4c6a-b1a1-1b49d946b57d",
+            0.8242412756082836
+          ],
+          "parent": [
+            "## IMPORTANT: YOU MUST FOLLOW THE FOLLOWING IN YOUR GENERATION, OTHERWISE THE SOLUTION WILL BE REJECTED.\n\n### Goal\nYou should keep the same fundamental approach and algorithm structure.\nDO NOT switch to a different problem formulation.\nFocus on REFINING / EXPLOITING the current approach: better inputs, additional polish, etc.\nThink through what is needed to SQUEEZE the last few percent of performance.\nUse sufficient computational budget for refinement.\n\n**Tools Available:**\nYou have access to a list of libraries. Use these tools to your advantage.\n- Choose library functions appropriate to the problem's structure and constraints.\n- Feel free to break from the existing code entirely \u2014 focus on correct library usage for the problem, not on preserving the current code's structure.\n\n**CRITICAL: IF A LIBRARY EXISTS FOR AN ALGORITHM, USE IT. DO NOT REIMPLEMENT MANUALLY. SEE THE EXAMPLES BELOW FOR RELEVANT LIBRARIES.**\n\n### Examples\nEXAMPLES OF REFINEMENT strategies (NOT LIMITED TO, PROPOSE YOUR OWN):\n- **Libraries / tools for refinement**: `numpy: np.argmax \u2194 numpy: np.array` for exact tie-breaking and batch evaluation; add polish via local search over bin assignments for small residual conflicts.\n- **Computational budget**: Increase iteration count for any heuristic that uses candidate generation; add a final post-processing pass to merge partially filled bins.\n- **Hyperparameter tuning**: Tune threshold ratios for Best Fit vs. Worst Fit; tune lookahead window size; tune residual utilization thresholds.\n- **Solver tolerances / convergence**: Tighten tie-breaking tolerance for equal-fit bins; add epsilon-greedy exploration among top-k candidate bins.\n- **Post-processing / polish**: After all items placed, run a local re-arrangement pass to empty the least-filled bins when possible; merge bins by re-fitting items.\n\n### Output\nYour solution MUST still be VALID / CORRECT for the same problem. A broken solution is worthless.\n\nFormat:\n1. REFINEMENT: Describe what you are refining.\n2. CODE: Implementation with refinement.\n",
+            "cce1f428-9dc9-40bd-b119-9f580c969665",
+            0.8837424761191908
+          ],
+          "context": [
+            [
+              "",
+              "b7678f12-0981-4d6a-9839-aca192960a87",
+              0.8837424761191908
+            ],
+            [
+              "",
+              "2af82e98-471c-410d-a566-06ca3c429c54",
+              0.8837424761191908
+            ],
+            [
+              "",
+              "57b52cb0-09e3-46fa-9308-266ff29bdd93",
+              0.8837424761191908
+            ],
+            [
+              "",
+              "f420599b-ffa9-4518-88f7-9053dc7682c9",
+              0.8837424761191908
+            ]
+          ]
+        }
+      ],
+      "score_trajectory": [
+        0.8814032319522147,
+        0.8837424761191908,
+        0.8273238038182505,
+        0.8837424761191908,
+        0.8242412756082836,
+        0.8242412756082836,
+        0.8242412756082836,
+        0.5187226157527901,
+        0.8837424761191908,
+        0.8242412756082836,
+        0.8837424761191908,
+        0.8323134597436748,
+        0.8837424761191908,
+        0.7080160298477822,
+        0.8837424761191908,
+        0.8115111604509428,
+        0.6291474734963843,
+        0.6855970065551118,
+        0.8471151595213073,
+        0.8242412756082836
+      ],
+      "parent_scores": [
+        null,
+        0.8814032319522147,
+        0.8814032319522147,
+        0.8273238038182505,
+        0.8814032319522147,
+        0.8273238038182505,
+        0.8814032319522147,
+        0.8837424761191908,
+        0.8242412756082836,
+        0.8837424761191908,
+        0.8242412756082836,
+        0.8837424761191908,
+        0.8837424761191908,
+        0.8837424761191908,
+        0.8837424761191908,
+        0.8837424761191908,
+        0.8837424761191908,
+        0.8837424761191908,
+        0.8837424761191908,
+        0.8837424761191908
+      ],
+      "iterations_without_improvement": 30,
+      "improvement_threshold": 0.1,
+      "most_reused_parent_ratio": 0.21052631578947367,
+      "most_reused_parent_score": 0.8814032319522147,
+      "most_reused_context_ratio": 0.7222222222222222,
+      "most_reused_context_score": 0.8837424761191908
+    }
+  }
+}

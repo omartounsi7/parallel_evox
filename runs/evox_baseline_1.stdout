@@ -1,0 +1,874 @@
+15:22:32 WARNING [config] Unknown model 'flint': no provider matched. Use 'provider/model' format (e.g. 'openai/my-model') or set api_base explicitly.
+15:22:32 WARNING [config] Unknown model 'flint': no provider matched. Use 'provider/model' format (e.g. 'openai/my-model') or set api_base explicitly.
+15:22:32 WARNING [config] Unknown model 'flint': no provider matched. Use 'provider/model' format (e.g. 'openai/my-model') or set api_base explicitly.
+15:22:32 WARNING [config] Unknown model 'flint': no provider matched. Use 'provider/model' format (e.g. 'openai/my-model') or set api_base explicitly.
+15:22:32 [controller] Meta-search LLM connectivity verified (guide: http://localhost:11434/v1, meta: http://localhost:11434/v1)
+15:23:02 [default_discovery_controller] Iteration 1: Program 57b52cb0-09e3-46fa-9308-266ff29bdd93 (parent: b7bacb1f-2300-4e2c-a58e-69cec08da070) completed in 27.58s (llm: 27.47s, eval: 0.11s)
+15:23:02 [default_discovery_controller] 🌟 New best solution found at iteration 1
+15:24:43 [default_discovery_controller] Iteration 2: Program caa714a2-66a6-4f98-85f5-9f0453b891be (parent: b7bacb1f-2300-4e2c-a58e-69cec08da070) completed in 101.43s (llm: 101.29s, eval: 0.14s)
+15:25:05 [default_discovery_controller] Iteration 3: Program b7678f12-0981-4d6a-9839-aca192960a87 (parent: caa714a2-66a6-4f98-85f5-9f0453b891be) completed in 22.13s (llm: 21.98s, eval: 0.15s)
+15:26:51 WARNING [default_discovery_controller] Evaluation failed (attempt 1/3): validity=0.0, error=Traceback (most recent call last):
+  File "/home/omar/Desktop/code-stuff/parallel_evox/benchmarks/bin_packing/evaluator.py", line 74, in <module>
+    _worker(sys.argv[2], sys.argv[3])
+  File "/home/omar/Desktop/code-stuff/parallel_evox/benchmarks/bin_packing/evaluator.py", line 68, in _worker
+    spec.loader.exec_module(module)
+  File "<frozen importlib._bootstrap_external>", line 995, in exec_module
+  File "<frozen importlib._bootstrap>", line 488, in _call_with_frames_removed
+  File "/tmp/tmp41l2s6tu.py", line 1, in <module>
+    residual = bins - item
+               ^^^^
+NameError: name 'bins' is not defined. Did you mean: 'bin'?
+15:28:34 WARNING [default_discovery_controller] Evaluation failed (attempt 2/3): validity=0.0, error=Traceback (most recent call last):
+  File "/home/omar/Desktop/code-stuff/parallel_evox/benchmarks/bin_packing/evaluator.py", line 74, in <module>
+    _worker(sys.argv[2], sys.argv[3])
+  File "/home/omar/Desktop/code-stuff/parallel_evox/benchmarks/bin_packing/evaluator.py", line 68, in _worker
+    spec.loader.exec_module(module)
+  File "<frozen importlib._bootstrap_external>", line 991, in exec_module
+  File "<frozen importlib._bootstrap_external>", line 1129, in get_code
+  File "<frozen importlib._bootstrap_external>", line 1059, in source_to_code
+  File "<frozen importlib._bootstrap>", line 488, in _call_with_frames_removed
+  File "/tmp/tmpp50knynv.py", line 5
+    return score
+    ^^^^^^^^^^^^
+SyntaxError: 'return' outside function
+15:30:19 WARNING [default_discovery_controller] Evaluation failed (attempt 3/3): validity=0.0, error=Traceback (most recent call last):
+  File "/home/omar/Desktop/code-stuff/parallel_evox/benchmarks/bin_packing/evaluator.py", line 74, in <module>
+    _worker(sys.argv[2], sys.argv[3])
+  File "/home/omar/Desktop/code-stuff/parallel_evox/benchmarks/bin_packing/evaluator.py", line 68, in _worker
+    spec.loader.exec_module(module)
+  File "<frozen importlib._bootstrap_external>", line 991, in exec_module
+  File "<frozen importlib._bootstrap_external>", line 1129, in get_code
+  File "<frozen importlib._bootstrap_external>", line 1059, in source_to_code
+  File "<frozen importlib._bootstrap>", line 488, in _call_with_frames_removed
+  File "/tmp/tmp7qhj4sc9.py", line 4
+    return score
+    ^^^^^^^^^^^^
+SyntaxError: 'return' outside function
+15:30:19 ERROR [default_discovery_controller] All 3 retry attempts failed. Final error: Traceback (most recent call last):
+  File "/home/omar/Desktop/code-stuff/parallel_evox/benchmarks/bin_packing/evaluator.py", line 74, in <module>
+    _worker(sys.argv[2], sys.argv[3])
+  File "/home/omar/Desktop/code-stuff/parallel_evox/benchmarks/bin_packing/evaluator.py", line 68, in _worker
+    spec.loader.exec_module(module)
+  File "<frozen importlib._bootstrap_external>", line 991, in exec_module
+  File "<frozen importlib._bootstrap_external>", line 1129, in get_code
+  File "<frozen importlib._bootstrap_external>", line 1059, in source_to_code
+  File "<frozen importlib._bootstrap>", line 488, in _call_with_frames_removed
+  File "/tmp/tmp7qhj4sc9.py", line 4
+    return score
+    ^^^^^^^^^^^^
+SyntaxError: 'return' outside function
+15:30:19 WARNING [controller] Iteration 4 failed (used 3 attempts): Evaluator failed after 3 attempts: Traceback (most recent call last):
+  File "/home/omar/Desktop/code-stuff/parallel_evox/benchmarks/bin_packing/evaluator.py", line 74, in <module>
+    _worker(sys.argv[2], sys.argv[3])
+  File "/home/omar/Desktop/code-stuff/parallel_evox/benchmarks/bin_packing/evaluator.py", line 68, in _worker
+    spec.loader.exec_module(module)
+  File "<frozen importlib._bootstrap_external>", line 991, in exec_module
+  File "<frozen importlib._bootstrap_external>", line 1129, in get_code
+  File "<frozen importlib._bootstrap_external>", line 1059, in source_to_code
+  File "<frozen importlib._bootstrap>", line 488, in _call_with_frames_removed
+  File "/tmp/tmp7qhj4sc9.py", line 4
+    return score
+    ^^^^^^^^^^^^
+SyntaxError: 'return' outside function
+15:31:35 [default_discovery_controller] Iteration 7: Program c06e9c4d-827a-4d5d-a550-af8c6d1db834 (parent: b7bacb1f-2300-4e2c-a58e-69cec08da070) completed in 75.78s (llm: 75.65s, eval: 0.13s)
+15:33:02 [default_discovery_controller] Iteration 8: Program ad261bd1-e082-450e-a99c-ea1b3a1ee27f (parent: caa714a2-66a6-4f98-85f5-9f0453b891be) completed in 86.92s (llm: 86.79s, eval: 0.13s)
+15:33:30 [default_discovery_controller] Iteration 9: Program d9c688b6-8ba4-4f07-9e5e-5faacdcbcec5 (parent: b7bacb1f-2300-4e2c-a58e-69cec08da070) completed in 27.65s (llm: 27.48s, eval: 0.17s)
+15:34:23 [default_discovery_controller] Iteration 10: Program 8262e5ba-8fab-4de2-af16-a934a35442fb (parent: 57b52cb0-09e3-46fa-9308-266ff29bdd93) completed in 53.33s (llm: 53.19s, eval: 0.14s)
+15:34:23 [runner] Checkpoint 10: best=uniform=0.9513, weibull=0.9581, triplets=0.9043, staged=0.7213, uniform_excess_pct=5.1191, weibull_excess_pct=4.3773, triplets_excess_pct=10.6000, staged_excess_pct=38.6400, combined_score=0.8837, validity=1.0000, eval_time=0.1112
+15:35:28 [default_discovery_controller] Iteration 11: Program 2af82e98-471c-410d-a566-06ca3c429c54 (parent: d9c688b6-8ba4-4f07-9e5e-5faacdcbcec5) completed in 65.02s (llm: 64.90s, eval: 0.12s)
+15:37:10 WARNING [default_discovery_controller] Generated solution exceeds maximum length (iteration=12, attempt 1/3): 92825 > 20000
+15:37:19 [default_discovery_controller] Iteration 12: Program 0968212a-8584-497c-a3fd-6a858196da8f (parent: b7678f12-0981-4d6a-9839-aca192960a87) completed in 110.50s (llm: 7.95s, eval: 0.13s)
+15:37:42 [default_discovery_controller] Iteration 14: Program f420599b-ffa9-4518-88f7-9053dc7682c9 (parent: d9c688b6-8ba4-4f07-9e5e-5faacdcbcec5) completed in 23.60s (llm: 23.48s, eval: 0.12s)
+15:40:33 [default_discovery_controller] Iteration 15: Program 01307052-1330-4bf2-855c-d776a9f3fef2 (parent: 2af82e98-471c-410d-a566-06ca3c429c54) completed in 95.89s (llm: 95.70s, eval: 0.18s)
+15:42:23 WARNING [default_discovery_controller] Generated solution exceeds maximum length (iteration=16, attempt 1/3): 92791 > 20000
+15:43:38 [default_discovery_controller] Iteration 16: Program cce1f428-9dc9-40bd-b119-9f580c969665 (parent: b7678f12-0981-4d6a-9839-aca192960a87) completed in 185.04s (llm: 75.11s, eval: 0.16s)
+15:45:01 [default_discovery_controller] Iteration 18: Program 86262ae2-85af-49b8-8154-5f5a5c2e262a (parent: 2af82e98-471c-410d-a566-06ca3c429c54) completed in 82.75s (llm: 82.62s, eval: 0.13s)
+15:46:47 WARNING [default_discovery_controller] Generated solution exceeds maximum length (iteration=19, attempt 1/3): 85628 > 20000
+15:48:11 [default_discovery_controller] Iteration 19: Program f2863a9a-846d-4c7d-890b-33cd8169585a (parent: b7678f12-0981-4d6a-9839-aca192960a87) completed in 190.16s (llm: 84.10s, eval: 0.12s)
+15:49:51 [default_discovery_controller] Iteration 21: Program 8b3e9d45-45fd-4163-b450-f1d946df88a4 (parent: cce1f428-9dc9-40bd-b119-9f580c969665) completed in 99.49s (llm: 99.32s, eval: 0.16s)
+15:51:37 WARNING [default_discovery_controller] Evaluation failed (attempt 1/3): validity=0.0, error=Traceback (most recent call last):
+  File "/home/omar/Desktop/code-stuff/parallel_evox/benchmarks/bin_packing/evaluator.py", line 74, in <module>
+    _worker(sys.argv[2], sys.argv[3])
+  File "/home/omar/Desktop/code-stuff/parallel_evox/benchmarks/bin_packing/evaluator.py", line 68, in _worker
+    spec.loader.exec_module(module)
+  File "<frozen importlib._bootstrap_external>", line 995, in exec_module
+  File "<frozen importlib._bootstrap>", line 488, in _call_with_frames_removed
+  File "/tmp/tmpyxq5fp40.py", line 1, in <module>
+    def priority(item: float, bins: np.ndarray) -> np.ndarray:
+                                    ^^
+NameError: name 'np' is not defined
+15:53:23 WARNING [default_discovery_controller] Evaluation failed (attempt 2/3): validity=0.0, error=Traceback (most recent call last):
+  File "/home/omar/Desktop/code-stuff/parallel_evox/benchmarks/bin_packing/evaluator.py", line 74, in <module>
+    _worker(sys.argv[2], sys.argv[3])
+  File "/home/omar/Desktop/code-stuff/parallel_evox/benchmarks/bin_packing/evaluator.py", line 69, in _worker
+    metrics = score_instances(module.priority, load_instances(split))
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/omar/Desktop/code-stuff/parallel_evox/benchmarks/bin_packing/packing.py", line 64, in score_instances
+    used, lb = pack_online(priority, inst), lower_bound(inst)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/omar/Desktop/code-stuff/parallel_evox/benchmarks/bin_packing/packing.py", line 38, in pack_online
+    scores = np.asarray(priority(item / capacity, bins), dtype=float)
+                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/tmpcols8zqn.py", line 2, in priority
+    bins = np.asarray(bins, dtype=float)
+           ^^
+NameError: name 'np' is not defined
+15:55:08 WARNING [default_discovery_controller] Generated solution exceeds maximum length (iteration=22, attempt 3/3): 98077 > 20000
+15:55:08 ERROR [default_discovery_controller] All 3 retry attempts failed due to parse/validation error: Generated solution exceeds maximum length (98077 > 20000)
+15:55:08 WARNING [controller] Iteration 22 failed (used 3 attempts): Generated solution exceeds maximum length (98077 > 20000) (after 3 attempts)
+15:56:54 WARNING [default_discovery_controller] Evaluation failed (attempt 1/3): validity=0.0, error=Traceback (most recent call last):
+  File "/home/omar/Desktop/code-stuff/parallel_evox/benchmarks/bin_packing/evaluator.py", line 74, in <module>
+    _worker(sys.argv[2], sys.argv[3])
+  File "/home/omar/Desktop/code-stuff/parallel_evox/benchmarks/bin_packing/evaluator.py", line 69, in _worker
+    metrics = score_instances(module.priority, load_instances(split))
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/omar/Desktop/code-stuff/parallel_evox/benchmarks/bin_packing/packing.py", line 64, in score_instances
+    used, lb = pack_online(priority, inst), lower_bound(inst)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/omar/Desktop/code-stuff/parallel_evox/benchmarks/bin_packing/packing.py", line 38, in pack_online
+    scores = np.asarray(priority(item / capacity, bins), dtype=float)
+                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/tmpt0harebs.py", line 2, in priority
+    bins = np.asarray(bins, dtype=float)
+           ^^
+NameError: name 'np' is not defined
+15:58:40 WARNING [default_discovery_controller] Generated solution exceeds maximum length (iteration=25, attempt 2/3): 99905 > 20000
+16:00:24 [default_discovery_controller] Iteration 25: Program 93ac86b7-f5c9-4c6b-9533-bee0e9e9e8ca (parent: 2af82e98-471c-410d-a566-06ca3c429c54) completed in 315.85s (llm: 103.73s, eval: 0.17s)
+16:02:07 [default_discovery_controller] Iteration 28: Program 33770f7d-f485-427a-bcd6-120170ed5c03 (parent: 57b52cb0-09e3-46fa-9308-266ff29bdd93) completed in 102.36s (llm: 102.21s, eval: 0.14s)
+16:03:33 [default_discovery_controller] Iteration 29: Program 7587ce67-762f-4d8f-ad0b-26685d5bc053 (parent: b7678f12-0981-4d6a-9839-aca192960a87) completed in 87.00s (llm: 86.87s, eval: 0.12s)
+16:04:40 [default_discovery_controller] Iteration 30: Program 770c3029-0ede-4c6a-b1a1-1b49d946b57d (parent: cce1f428-9dc9-40bd-b119-9f580c969665) completed in 66.55s (llm: 66.42s, eval: 0.13s)
+16:04:40 [runner] Checkpoint 30: best=uniform=0.9513, weibull=0.9581, triplets=0.9043, staged=0.7213, uniform_excess_pct=5.1191, weibull_excess_pct=4.3773, triplets_excess_pct=10.6000, staged_excess_pct=38.6400, combined_score=0.8837, validity=1.0000, eval_time=0.1112
+16:06:55 [default_discovery_controller] Iteration 31: Program 10527ce1-69ca-47be-9e5c-bd2b1430ab70 (parent: b7678f12-0981-4d6a-9839-aca192960a87) completed in 65.41s (llm: 65.28s, eval: 0.13s)
+16:07:44 [default_discovery_controller] Iteration 32: Program 9972f2f8-b431-439c-9e40-0b7871523d9c (parent: 2af82e98-471c-410d-a566-06ca3c429c54) completed in 49.23s (llm: 49.09s, eval: 0.14s)
+16:08:30 [default_discovery_controller] Iteration 33: Program 08aded52-4170-46db-b927-827bb0ae1c31 (parent: 57b52cb0-09e3-46fa-9308-266ff29bdd93) completed in 46.07s (llm: 45.92s, eval: 0.14s)
+16:09:05 [default_discovery_controller] Iteration 34: Program 2d68ccd3-6eea-406b-a560-241246887d81 (parent: b7678f12-0981-4d6a-9839-aca192960a87) completed in 34.80s (llm: 34.66s, eval: 0.14s)
+16:10:36 [default_discovery_controller] Iteration 35: Program 9f9dde2c-502c-4683-a1b9-d930f8ddb793 (parent: 57b52cb0-09e3-46fa-9308-266ff29bdd93) completed in 91.11s (llm: 90.96s, eval: 0.15s)
+16:12:16 [default_discovery_controller] Iteration 36: Program 14c9e68b-bdd5-4252-a28c-fb34dcbc5c2e (parent: 2af82e98-471c-410d-a566-06ca3c429c54) completed in 99.81s (llm: 99.68s, eval: 0.13s)
+16:13:41 [default_discovery_controller] Iteration 37: Program a20384ae-768d-45b5-b5a0-841a9b5204a5 (parent: 57b52cb0-09e3-46fa-9308-266ff29bdd93) completed in 85.53s (llm: 85.38s, eval: 0.15s)
+16:14:48 [default_discovery_controller] Iteration 38: Program b0af7403-1cb4-4be6-9c1f-10e1ff1b689b (parent: 2af82e98-471c-410d-a566-06ca3c429c54) completed in 66.62s (llm: 66.40s, eval: 0.22s)
+16:16:34 WARNING [default_discovery_controller] Evaluation failed (attempt 1/3): validity=0.0, error=Traceback (most recent call last):
+  File "/home/omar/Desktop/code-stuff/parallel_evox/benchmarks/bin_packing/evaluator.py", line 74, in <module>
+    _worker(sys.argv[2], sys.argv[3])
+  File "/home/omar/Desktop/code-stuff/parallel_evox/benchmarks/bin_packing/evaluator.py", line 68, in _worker
+    spec.loader.exec_module(module)
+  File "<frozen importlib._bootstrap_external>", line 995, in exec_module
+  File "<frozen importlib._bootstrap>", line 488, in _call_with_frames_removed
+  File "/tmp/tmpmx8ubug4.py", line 1, in <module>
+    def priority(item: float, bins: np.ndarray) -> np.ndarray:
+                                    ^^
+NameError: name 'np' is not defined
+16:17:56 [default_discovery_controller] Iteration 39: Program 3b5d84d3-f606-45ae-ba18-824011b54583 (parent: 57b52cb0-09e3-46fa-9308-266ff29bdd93) completed in 188.12s (llm: 81.28s, eval: 0.17s)
+16:19:16 [default_discovery_controller] Iteration 41: Program aee59d46-52d4-41bd-a04d-c012a1829808 (parent: 2af82e98-471c-410d-a566-06ca3c429c54) completed in 79.93s (llm: 79.79s, eval: 0.13s)
+16:22:58 [default_discovery_controller] Iteration 42: Program c58fdd15-ca31-4723-8dee-2720a6731574 (parent: 2d68ccd3-6eea-406b-a560-241246887d81) completed in 84.09s (llm: 83.95s, eval: 0.14s)
+16:24:45 WARNING [default_discovery_controller] Evaluation failed (attempt 1/3): validity=0.0, error=Traceback (most recent call last):
+  File "/home/omar/Desktop/code-stuff/parallel_evox/benchmarks/bin_packing/evaluator.py", line 74, in <module>
+    _worker(sys.argv[2], sys.argv[3])
+  File "/home/omar/Desktop/code-stuff/parallel_evox/benchmarks/bin_packing/evaluator.py", line 68, in _worker
+    spec.loader.exec_module(module)
+  File "<frozen importlib._bootstrap_external>", line 995, in exec_module
+  File "<frozen importlib._bootstrap>", line 488, in _call_with_frames_removed
+  File "/tmp/tmpkggejfx3.py", line 1, in <module>
+    def priority(item: float, bins: np.ndarray) -> np.ndarray:
+                                    ^^
+NameError: name 'np' is not defined
+Evaluation (train): combined_score=0.88140
+Evaluation (train): combined_score=0.88374
+Evaluation (train): combined_score=0.82732
+Evaluation (train): combined_score=0.88374
+Evaluation failed: Traceback (most recent call last):
+  File "/home/omar/Desktop/code-stuff/parallel_evox/benchmarks/bin_packing/evaluator.py", line 74, in <module>
+    _worker(sys.argv[2], sys.argv[3])
+  File "/home/omar/Desktop/code-stuff/parallel_evox/benchmarks/bin_packing/evaluator.py", line 68, in _worker
+    spec.loader.exec_module(module)
+  File "<frozen importlib._bootstrap_external>", line 995, in exec_module
+  File "<frozen importlib._bootstrap>", line 488, in _call_with_frames_removed
+  File "/tmp/tmp41l2s6tu.py", line 1, in <module>
+    residual = bins - item
+               ^^^^
+NameError: name 'bins' is not defined. Did you mean: 'bin'?
+Evaluation failed: Traceback (most recent call last):
+  File "/home/omar/Desktop/code-stuff/parallel_evox/benchmarks/bin_packing/evaluator.py", line 74, in <module>
+    _worker(sys.argv[2], sys.argv[3])
+  File "/home/omar/Desktop/code-stuff/parallel_evox/benchmarks/bin_packing/evaluator.py", line 68, in _worker
+    spec.loader.exec_module(module)
+  File "<frozen importlib._bootstrap_external>", line 991, in exec_module
+  File "<frozen importlib._bootstrap_external>", line 1129, in get_code
+  File "<frozen importlib._bootstrap_external>", line 1059, in source_to_code
+  File "<frozen importlib._bootstrap>", line 488, in _call_with_frames_removed
+  File "/tmp/tmpp50knynv.py", line 5
+    return score
+    ^^^^^^^^^^^^
+SyntaxError: 'return' outside function
+Evaluation failed: Traceback (most recent call last):
+  File "/home/omar/Desktop/code-stuff/parallel_evox/benchmarks/bin_packing/evaluator.py", line 74, in <module>
+    _worker(sys.argv[2], sys.argv[3])
+  File "/home/omar/Desktop/code-stuff/parallel_evox/benchmarks/bin_packing/evaluator.py", line 68, in _worker
+    spec.loader.exec_module(module)
+  File "<frozen importlib._bootstrap_external>", line 991, in exec_module
+  File "<frozen importlib._bootstrap_external>", line 1129, in get_code
+  File "<frozen importlib._bootstrap_external>", line 1059, in source_to_code
+  File "<frozen importlib._bootstrap>", line 488, in _call_with_frames_removed
+  File "/tmp/tmp7qhj4sc9.py", line 4
+    return score
+    ^^^^^^^^^^^^
+SyntaxError: 'return' outside function
+Evaluation (train): combined_score=0.82424
+Evaluation (train): combined_score=0.82424
+Evaluation (train): combined_score=0.82424
+Evaluation (train): combined_score=0.51872
+Evaluation (train): combined_score=0.88374
+Evaluation (train): combined_score=0.82424
+Evaluation (train): combined_score=0.88374
+Evaluation (train): combined_score=0.83231
+Evaluation (train): combined_score=0.88374
+Evaluation (train): combined_score=0.70802
+Evaluation (train): combined_score=0.88374
+Evaluation (train): combined_score=0.81151
+Evaluation failed: Traceback (most recent call last):
+  File "/home/omar/Desktop/code-stuff/parallel_evox/benchmarks/bin_packing/evaluator.py", line 74, in <module>
+    _worker(sys.argv[2], sys.argv[3])
+  File "/home/omar/Desktop/code-stuff/parallel_evox/benchmarks/bin_packing/evaluator.py", line 68, in _worker
+    spec.loader.exec_module(module)
+  File "<frozen importlib._bootstrap_external>", line 995, in exec_module
+  File "<frozen importlib._bootstrap>", line 488, in _call_with_frames_removed
+  File "/tmp/tmpyxq5fp40.py", line 1, in <module>
+    def priority(item: float, bins: np.ndarray) -> np.ndarray:
+                                    ^^
+NameError: name 'np' is not defined
+Evaluation failed: Traceback (most recent call last):
+  File "/home/omar/Desktop/code-stuff/parallel_evox/benchmarks/bin_packing/evaluator.py", line 74, in <module>
+    _worker(sys.argv[2], sys.argv[3])
+  File "/home/omar/Desktop/code-stuff/parallel_evox/benchmarks/bin_packing/evaluator.py", line 69, in _worker
+    metrics = score_instances(module.priority, load_instances(split))
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/omar/Desktop/code-stuff/parallel_evox/benchmarks/bin_packing/packing.py", line 64, in score_instances
+    used, lb = pack_online(priority, inst), lower_bound(inst)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/omar/Desktop/code-stuff/parallel_evox/benchmarks/bin_packing/packing.py", line 38, in pack_online
+    scores = np.asarray(priority(item / capacity, bins), dtype=float)
+                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/tmpcols8zqn.py", line 2, in priority
+    bins = np.asarray(bins, dtype=float)
+           ^^
+NameError: name 'np' is not defined
+Evaluation failed: Traceback (most recent call last):
+  File "/home/omar/Desktop/code-stuff/parallel_evox/benchmarks/bin_packing/evaluator.py", line 74, in <module>
+    _worker(sys.argv[2], sys.argv[3])
+  File "/home/omar/Desktop/code-stuff/parallel_evox/benchmarks/bin_packing/evaluator.py", line 69, in _worker
+    metrics = score_instances(module.priority, load_instances(split))
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/omar/Desktop/code-stuff/parallel_evox/benchmarks/bin_packing/packing.py", line 64, in score_instances
+    used, lb = pack_online(priority, inst), lower_bound(inst)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/omar/Desktop/code-stuff/parallel_evox/benchmarks/bin_packing/packing.py", line 38, in pack_online
+    scores = np.asarray(priority(item / capacity, bins), dtype=float)
+                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/tmpt0harebs.py", line 2, in priority
+    bins = np.asarray(bins, dtype=float)
+           ^^
+NameError: name 'np' is not defined
+Evaluation (train): combined_score=0.62915
+Evaluation (train): combined_score=0.68560
+Evaluation (train): combined_score=0.84712
+Evaluation (train): combined_score=0.82424
+Evaluation (train): combined_score=0.84649
+Evaluation (train): combined_score=0.82732
+Evaluation (train): combined_score=0.84877
+Evaluation (train): combined_score=0.82732
+Evaluation (train): combined_score=0.84357
+Evaluation (train): combined_score=0.88374
+Evaluation (train): combined_score=0.87738
+Evaluation (train): combined_score=0.83231
+Evaluation failed: Traceback (most recent call last):
+  File "/home/omar/Desktop/code-stuff/parallel_evox/benchmarks/bin_packing/evaluator.py", line 74, in <module>
+    _worker(sys.argv[2], sys.argv[3])
+  File "/home/omar/Desktop/code-stuff/parallel_evox/benchmarks/bin_packing/evaluator.py", line 68, in _worker
+    spec.loader.exec_module(module)
+  File "<frozen importlib._bootstrap_external>", line 995, in exec_module
+  File "<frozen importlib._bootstrap>", line 488, in _call_with_frames_removed
+  File "/tmp/tmpmx8ubug4.py", line 1, in <module>
+    def priority(item: float, bins: np.ndarray) -> np.ndarray:
+                                    ^^
+NameError: name 'np' is not defined
+Evaluation (train): combined_score=0.87987
+Evaluation (train): combined_score=0.79708
+Evaluation (train): combined_score=0.85901
+Evaluation failed: Traceback (most recent call last):
+  File "/home/omar/Desktop/code-stuff/parallel_evox/benchmarks/bin_packing/evaluator.py", line 74, in <module>
+    _worker(sys.argv[2], sys.argv[3])
+  File "/home/omar/Desktop/code-stuff/parallel_evox/benchmarks/bin_packing/evaluator.py", line 68, in _worker
+    spec.loader.exec_module(module)
+  File "<frozen importlib._bootstrap_external>", line 995, in exec_module
+  File "<frozen importlib._bootstrap>", line 488, in _call_with_frames_removed
+  File "/tmp/tmpkggejfx3.py", line 1, in <module>
+    def priority(item: float, bins: np.ndarray) -> np.ndarray:
+                                    ^^
+NameError: name 'np' is not defined
+Evaluation failed: Traceback (most recent call last):
+  File "/home/omar/Desktop/code-stuff/parallel_evox/benchmarks/bin_packing/evaluator.py", line 74, in <module>
+    _worker(sys.argv[2], sys.argv[3])
+  File "/home/omar/Desktop/code-stuff/parallel_evox/benchmarks/bin_packing/evaluator.py", line 68, in _worker
+    spec.loader.exec_module(module)
+  File "<frozen importlib._bootstrap_external>", line 991, in exec_module
+  File "<frozen importlib._bootstrap_external>", line 1129, in get_code
+  File "<frozen importlib._bootstrap_external>", line 1059, in source_to_code
+  File "<frozen importlib._bootstrap>", line 488, in _call_with_frames_removed
+  File "/tmp/tmpgz3li7pg.py", line 2
+    return scores.reshape(bins.shape)
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+SyntaxError: 'return' outside function16:26:26 WARNING [default_discovery_controller] Evaluation failed (attempt 2/3): validity=0.0, error=Traceback (most recent call last):
+  File "/home/omar/Desktop/code-stuff/parallel_evox/benchmarks/bin_packing/evaluator.py", line 74, in <module>
+    _worker(sys.argv[2], sys.argv[3])
+  File "/home/omar/Desktop/code-stuff/parallel_evox/benchmarks/bin_packing/evaluator.py", line 68, in _worker
+    spec.loader.exec_module(module)
+  File "<frozen importlib._bootstrap_external>", line 991, in exec_module
+  File "<frozen importlib._bootstrap_external>", line 1129, in get_code
+  File "<frozen importlib._bootstrap_external>", line 1059, in source_to_code
+  File "<frozen importlib._bootstrap>", line 488, in _call_with_frames_removed
+  File "/tmp/tmpgz3li7pg.py", line 2
+    return scores.reshape(bins.shape)
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+SyntaxError: 'return' outside function
+16:28:12 WARNING [default_discovery_controller] Evaluation failed (attempt 3/3): validity=0.0, error=Traceback (most recent call last):
+  File "/home/omar/Desktop/code-stuff/parallel_evox/benchmarks/bin_packing/evaluator.py", line 74, in <module>
+    _worker(sys.argv[2], sys.argv[3])
+  File "/home/omar/Desktop/code-stuff/parallel_evox/benchmarks/bin_packing/evaluator.py", line 68, in _worker
+    spec.loader.exec_module(module)
+  File "<frozen importlib._bootstrap_external>", line 995, in exec_module
+  File "<frozen importlib._bootstrap>", line 488, in _call_with_frames_removed
+  File "/tmp/tmp0xmy557o.py", line 1, in <module>
+    def priority(item: float, bins: np.ndarray) -> np.ndarray:
+                                    ^^
+NameError: name 'np' is not defined
+16:28:12 ERROR [default_discovery_controller] All 3 retry attempts failed. Final error: Traceback (most recent call last):
+  File "/home/omar/Desktop/code-stuff/parallel_evox/benchmarks/bin_packing/evaluator.py", line 74, in <module>
+    _worker(sys.argv[2], sys.argv[3])
+  File "/home/omar/Desktop/code-stuff/parallel_evox/benchmarks/bin_packing/evaluator.py", line 68, in _worker
+    spec.loader.exec_module(module)
+  File "<frozen importlib._bootstrap_external>", line 995, in exec_module
+  File "<frozen importlib._bootstrap>", line 488, in _call_with_frames_removed
+  File "/tmp/tmp0xmy557o.py", line 1, in <module>
+    def priority(item: float, bins: np.ndarray) -> np.ndarray:
+                                    ^^
+NameError: name 'np' is not defined
+16:28:12 WARNING [controller] Iteration 43 failed (used 3 attempts): Evaluator failed after 3 attempts: Traceback (most recent call last):
+  File "/home/omar/Desktop/code-stuff/parallel_evox/benchmarks/bin_packing/evaluator.py", line 74, in <module>
+    _worker(sys.argv[2], sys.argv[3])
+  File "/home/omar/Desktop/code-stuff/parallel_evox/benchmarks/bin_packing/evaluator.py", line 68, in _worker
+    spec.loader.exec_module(module)
+  File "<frozen importlib._bootstrap_external>", line 995, in exec_module
+  File "<frozen importlib._bootstrap>", line 488, in _call_with_frames_removed
+  File "/tmp/tmp0xmy557o.py", line 1, in <module>
+    def priority(item: float, bins: np.ndarray) -> np.ndarray:
+                                    ^^
+NameError: name 'np' is not defined
+16:29:32 [default_discovery_controller] Iteration 46: Program e952ffb2-4eff-49ce-a306-61808a8daa45 (parent: ad261bd1-e082-450e-a99c-ea1b3a1ee27f) completed in 80.30s (llm: 80.16s, eval: 0.14s)
+16:30:57 [default_discovery_controller] Iteration 47: Program ebd0a54a-2d38-4e69-9b35-b5c8ca25a0b5 (parent: 93ac86b7-f5c9-4c6b-9533-bee0e9e9e8ca) completed in 84.98s (llm: 84.86s, eval: 0.12s)
+16:32:44 WARNING [default_discovery_controller] Evaluation failed (attempt 1/3): validity=0.0, error=Traceback (most recent call last):
+  File "/home/omar/Desktop/code-stuff/parallel_evox/benchmarks/bin_packing/evaluator.py", line 74, in <module>
+    _worker(sys.argv[2], sys.argv[3])
+  File "/home/omar/Desktop/code-stuff/parallel_evox/benchmarks/bin_packing/evaluator.py", line 68, in _worker
+    spec.loader.exec_module(module)
+  File "<frozen importlib._bootstrap_external>", line 995, in exec_module
+  File "<frozen importlib._bootstrap>", line 488, in _call_with_frames_removed
+  File "/tmp/tmpfrzc7fwc.py", line 1, in <module>
+    residual = bins - item
+               ^^^^
+NameError: name 'bins' is not defined. Did you mean: 'bin'?
+16:34:30 WARNING [default_discovery_controller] Evaluation failed (attempt 2/3): validity=0.0, error=Traceback (most recent call last):
+  File "/home/omar/Desktop/code-stuff/parallel_evox/benchmarks/bin_packing/evaluator.py", line 74, in <module>
+    _worker(sys.argv[2], sys.argv[3])
+  File "/home/omar/Desktop/code-stuff/parallel_evox/benchmarks/bin_packing/evaluator.py", line 68, in _worker
+    spec.loader.exec_module(module)
+  File "<frozen importlib._bootstrap_external>", line 995, in exec_module
+  File "<frozen importlib._bootstrap>", line 488, in _call_with_frames_removed
+  File "/tmp/tmp4j31g1m9.py", line 1, in <module>
+    residual = bins - item
+               ^^^^
+NameError: name 'bins' is not defined. Did you mean: 'bin'?
+16:35:46 [default_discovery_controller] Iteration 48: Program 14c8562f-1afb-47d1-8fa5-ccb133c67f62 (parent: 93ac86b7-f5c9-4c6b-9533-bee0e9e9e8ca) completed in 289.30s (llm: 76.62s, eval: 0.13s)
+16:37:33 [default_discovery_controller] Iteration 51: Program f6293320-038e-4cd4-966d-adb2f156cac6 (parent: 8b3e9d45-45fd-4163-b450-f1d946df88a4) completed in 106.26s (llm: 106.09s, eval: 0.17s)
+16:38:48 [default_discovery_controller] Iteration 52: Program 29d714a2-84ca-4e89-80dd-1ebc022d2e07 (parent: f6293320-038e-4cd4-966d-adb2f156cac6) completed in 75.09s (llm: 74.92s, eval: 0.16s)
+16:40:06 [default_discovery_controller] Iteration 53: Program cac9a6a6-350a-4b70-a55a-71312a8aaff8 (parent: 33770f7d-f485-427a-bcd6-120170ed5c03) completed in 78.29s (llm: 78.13s, eval: 0.15s)
+16:41:17 [default_discovery_controller] Iteration 54: Program 1f25b757-5f9f-4bc6-a3d9-8435799d5081 (parent: 14c8562f-1afb-47d1-8fa5-ccb133c67f62) completed in 70.67s (llm: 70.55s, eval: 0.12s)
+16:42:37 [default_discovery_controller] Iteration 55: Program 0b13f505-2801-4a62-8fc9-d8afc3fdfb26 (parent: 770c3029-0ede-4c6a-b1a1-1b49d946b57d) completed in 80.85s (llm: 80.68s, eval: 0.17s)
+16:45:32 WARNING [default_discovery_controller] Generated solution exceeds maximum length (iteration=56, attempt 1/3): 96284 > 20000
+16:47:14 WARNING [default_discovery_controller] Evaluation failed (attempt 2/3): validity=0.0, error=Traceback (most recent call last):
+  File "/home/omar/Desktop/code-stuff/parallel_evox/benchmarks/bin_packing/evaluator.py", line 74, in <module>
+    _worker(sys.argv[2], sys.argv[3])
+  File "/home/omar/Desktop/code-stuff/parallel_evox/benchmarks/bin_packing/evaluator.py", line 69, in _worker
+    metrics = score_instances(module.priority, load_instances(split))
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/omar/Desktop/code-stuff/parallel_evox/benchmarks/bin_packing/packing.py", line 64, in score_instances
+    used, lb = pack_online(priority, inst), lower_bound(inst)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/omar/Desktop/code-stuff/parallel_evox/benchmarks/bin_packing/packing.py", line 40, in pack_online
+    raise InvalidPriority(
+packing.InvalidPriority: priority returned shape () (expected (1,)) or non-finite values
+16:48:56 WARNING [default_discovery_controller] Evaluation failed (attempt 3/3): validity=0.0, error=Traceback (most recent call last):
+  File "/home/omar/Desktop/code-stuff/parallel_evox/benchmarks/bin_packing/evaluator.py", line 74, in <module>
+    _worker(sys.argv[2], sys.argv[3])
+  File "/home/omar/Desktop/code-stuff/parallel_evox/benchmarks/bin_packing/evaluator.py", line 69, in _worker
+    metrics = score_instances(module.priority, load_instances(split))
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/omar/Desktop/code-stuff/parallel_evox/benchmarks/bin_packing/packing.py", line 64, in score_instances
+    used, lb = pack_online(priority, inst), lower_bound(inst)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/omar/Desktop/code-stuff/parallel_evox/benchmarks/bin_packing/packing.py", line 40, in pack_online
+    raise InvalidPriority(
+packing.InvalidPriority: priority returned shape () (expected (1,)) or non-finite values
+16:48:56 ERROR [default_discovery_controller] All 3 retry attempts failed. Final error: Traceback (most recent call last):
+  File "/home/omar/Desktop/code-stuff/parallel_evox/benchmarks/bin_packing/evaluator.py", line 74, in <module>
+    _worker(sys.argv[2], sys.argv[3])
+  File "/home/omar/Desktop/code-stuff/parallel_evox/benchmarks/bin_packing/evaluator.py", line 69, in _worker
+    metrics = score_instances(module.priority, load_instances(split))
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/omar/Desktop/code-stuff/parallel_evox/benchmarks/bin_packing/packing.py", line 64, in score_instances
+    used, lb = pack_online(priority, inst), lower_bound(inst)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/omar/Desktop/code-stuff/parallel_evox/benchmarks/bin_packing/packing.py", line 40, in pack_online
+    raise InvalidPriority(
+packing.InvalidPriority: priority returned shape () (expected (1,)) or non-finite values
+16:48:56 WARNING [controller] Iteration 56 failed (used 3 attempts): Evaluator failed after 3 attempts: Traceback (most recent call last):
+  File "/home/omar/Desktop/code-stuff/parallel_evox/benchmarks/bin_packing/evaluator.py", line 74, in <module>
+    _worker(sys.argv[2], sys.argv[3])
+  File "/home/omar/Desktop/code-stuff/parallel_evox/benchmarks/bin_packing/evaluator.py", line 69, in _worker
+    metrics = score_instances(module.priority, load_instances(split))
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/omar/Desktop/code-stuff/parallel_evox/benchmarks/bin_packing/packing.py", line 64, in score_instances
+    used, lb = pack_online(priority, inst), lower_bound(inst)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/omar/Desktop/code-stuff/parallel_evox/benchmarks/bin_packing/packing.py", line 40, in pack_online
+    raise InvalidPriority(
+packing.InvalidPriority: priority returned shape () (expected (1,)) or non-finite values
+16:50:43 WARNING [default_discovery_controller] Generated solution exceeds maximum length (iteration=59, attempt 1/3): 95943 > 20000
+16:52:24 WARNING [default_discovery_controller] Generated solution exceeds maximum length (iteration=59, attempt 2/3): 105068 > 20000
+16:54:11 WARNING [default_discovery_controller] Generated solution exceeds maximum length (iteration=59, attempt 3/3): 92381 > 20000
+16:54:11 ERROR [default_discovery_controller] All 3 retry attempts failed due to parse/validation error: Generated solution exceeds maximum length (92381 > 20000)
+16:54:11 WARNING [controller] Iteration 59 failed (used 3 attempts): Generated solution exceeds maximum length (92381 > 20000) (after 3 attempts)
+16:55:55 WARNING [default_discovery_controller] Generated solution exceeds maximum length (iteration=62, attempt 1/3): 100465 > 20000
+16:57:39 WARNING [default_discovery_controller] Generated solution exceeds maximum length (iteration=62, attempt 2/3): 103499 > 20000
+16:59:20 WARNING [default_discovery_controller] Generated solution exceeds maximum length (iteration=62, attempt 3/3): 100125 > 20000
+16:59:20 ERROR [default_discovery_controller] All 3 retry attempts failed due to parse/validation error: Generated solution exceeds maximum length (100125 > 20000)
+16:59:20 WARNING [controller] Iteration 62 failed (used 3 attempts): Generated solution exceeds maximum length (100125 > 20000) (after 3 attempts)
+17:01:05 [default_discovery_controller] Iteration 65: Program 80692d24-fb64-45ee-9a07-0360e14a2ce1 (parent: 2af82e98-471c-410d-a566-06ca3c429c54) completed in 105.37s (llm: 105.24s, eval: 0.13s)
+17:02:51 [default_discovery_controller] Iteration 66: Program c151959c-e85d-4a5d-9fed-0b8bd3bb39b3 (parent: 1f25b757-5f9f-4bc6-a3d9-8435799d5081) completed in 105.50s (llm: 105.36s, eval: 0.14s)
+17:04:33 WARNING [default_discovery_controller] Generated solution exceeds maximum length (iteration=67, attempt 1/3): 103212 > 20000
+17:06:18 WARNING [default_discovery_controller] Evaluation failed (attempt 2/3): validity=0.0, error=Traceback (most recent call last):
+  File "/home/omar/Desktop/code-stuff/parallel_evox/benchmarks/bin_packing/evaluator.py", line 74, in <module>
+    _worker(sys.argv[2], sys.argv[3])
+  File "/home/omar/Desktop/code-stuff/parallel_evox/benchmarks/bin_packing/evaluator.py", line 68, in _worker
+    spec.loader.exec_module(module)
+  File "<frozen importlib._bootstrap_external>", line 995, in exec_module
+  File "<frozen importlib._bootstrap>", line 488, in _call_with_frames_removed
+  File "/tmp/tmp39niznvp.py", line 1, in <module>
+    penalty = np.where(residual > 0, np.maximum(0.0, threshold - residual) ** 2, 0.0)
+              ^^
+NameError: name 'np' is not defined
+17:07:46 [default_discovery_controller] Iteration 67: Program fc34460b-9616-4a1a-9639-5e2048ab3ded (parent: a20384ae-768d-45b5-b5a0-841a9b5204a5) completed in 295.41s (llm: 88.11s, eval: 0.19s)
+17:09:18 [default_discovery_controller] Iteration 70: Program fbcb0364-0098-4c8e-bf2a-29bbc50a3bb0 (parent: 08aded52-4170-46db-b927-827bb0ae1c31) completed in 91.72s (llm: 91.54s, eval: 0.18s)
+17:09:18 [runner] Checkpoint 70: best=uniform=0.9513, weibull=0.9581, triplets=0.9043, staged=0.7213, uniform_excess_pct=5.1191, weibull_excess_pct=4.3773, triplets_excess_pct=10.6000, staged_excess_pct=38.6400, combined_score=0.8837, validity=1.0000, eval_time=0.1112
+17:10:58 [default_discovery_controller] Iteration 71: Program ccf46179-2d1f-4078-b02d-56f0367dc4f7 (parent: 0b13f505-2801-4a62-8fc9-d8afc3fdfb26) completed in 100.30s (llm: 100.11s, eval: 0.18s)
+17:12:42 WARNING [default_discovery_controller] Generated solution exceeds maximum length (iteration=72, attempt 1/3): 98653 > 20000
+17:14:14 [default_discovery_controller] Iteration 72: Program bbcf6728-9c2d-4942-a47a-aaf968268349 (parent: f2863a9a-846d-4c7d-890b-33cd8169585a) completed in 195.57s (llm: 91.36s, eval: 0.13s)
+17:15:54 [default_discovery_controller] Iteration 74: Program e4373b2e-082d-4dc0-ab34-49bccd7f8414 (parent: ebd0a54a-2d38-4e69-9b35-b5c8ca25a0b5) completed in 99.91s (llm: 99.75s, eval: 0.15s)
+17:18:49 [default_discovery_controller] Iteration 75: Program 6dc5fde6-d7b0-4cf8-b537-602b6fa25cc4 (parent: 2af82e98-471c-410d-a566-06ca3c429c54) completed in 102.27s (llm: 102.15s, eval: 0.13s)
+17:20:23 [default_discovery_controller] Iteration 76: Program b17c3488-14a4-4f73-88e9-81aa97c6552c (parent: 57b52cb0-09e3-46fa-9308-266ff29bdd93) completed in 93.97s (llm: 93.85s, eval: 0.12s)
+17:22:06 WARNING [default_discovery_controller] Generated solution exceeds maximum length (iteration=77, attempt 1/3): 104040 > 20000
+17:23:52 [default_discovery_controller] Iteration 77: Program 0296546d-fe0b-4a09-97af-67e46aae307c (parent: 2af82e98-471c-410d-a566-06ca3c429c54) completed in 208.20s (llm: 105.31s, eval: 0.12s)
+17:25:35 WARNING [default_discovery_controller] Generated solution exceeds maximum length (iteration=79, attempt 1/3): 91870 > 20000
+17:27:16 WARNING [default_discovery_controller] Generated solution exceeds maximum length (iteration=79, attempt 2/3): 100412 > 20000
+17:29:02 [default_discovery_controller] Iteration 79: Program b000a3e0-681f-4240-8159-36a43c95c3cb (parent: b7678f12-0981-4d6a-9839-aca192960a87) completed in 309.96s (llm: 105.61s, eval: 0.17s)
+17:30:42 [default_discovery_controller] Iteration 82: Program b19ae698-1041-4b78-959f-0ed1c154760f (parent: 57b52cb0-09e3-46fa-9308-266ff29bdd93) completed in 100.48s (llm: 100.35s, eval: 0.14s)
+17:32:21 WARNING [default_discovery_controller] Generated solution exceeds maximum length (iteration=83, attempt 1/3): 86616 > 20000
+17:34:06 WARNING [default_discovery_controller] Generated solution exceeds maximum length (iteration=83, attempt 2/3): 86905 > 20000
+17:35:22 [default_discovery_controller] Iteration 83: Program bf3cd1c2-cfd1-4e32-a3b2-6e20682fe166 (parent: 2af82e98-471c-410d-a566-06ca3c429c54) completed in 279.98s (llm: 75.58s, eval: 0.20s)
+17:37:03 [default_discovery_controller] Iteration 86: Program cebaabb0-63c8-4c0b-90ad-c21b5aa2c6b0 (parent: b7678f12-0981-4d6a-9839-aca192960a87) completed in 101.45s (llm: 101.28s, eval: 0.17s)
+17:38:52 WARNING [default_discovery_controller] Evaluation failed (attempt 1/3): validity=0.0, error=Traceback (most recent call last):
+  File "/home/omar/Desktop/code-stuff/parallel_evox/benchmarks/bin_packing/evaluator.py", line 74, in <module>
+    _worker(sys.argv[2], sys.argv[3])
+  File "/home/omar/Desktop/code-stuff/parallel_evox/benchmarks/bin_packing/evaluator.py", line 69, in _worker
+    metrics = score_instances(module.priority, load_instances(split))
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/omar/Desktop/code-stuff/parallel_evox/benchmarks/bin_packing/packing.py", line 64, in score_instances
+    used, lb = pack_online(priority, inst), lower_bound(inst)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/omar/Desktop/code-stuff/parallel_evox/benchmarks/bin_packing/packing.py", line 38, in pack_online
+    scores = np.asarray(priority(item / capacity, bins), dtype=float)
+                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/tmpx9gjn6ni.py", line 2, in priority
+    bins = np.asarray(bins, dtype=float)
+           ^^
+NameError: name 'np' is not defined
+17:40:31 WARNING [default_discovery_controller] Evaluation failed (attempt 2/3): validity=0.0, error=Traceback (most recent call last):
+  File "/home/omar/Desktop/code-stuff/parallel_evox/benchmarks/bin_packing/evaluator.py", line 74, in <module>
+    _worker(sys.argv[2], sys.argv[3])
+  File "/home/omar/Desktop/code-stuff/parallel_evox/benchmarks/bin_packing/evaluator.py", line 68, in _worker
+    spec.loader.exec_module(module)
+  File "<frozen importlib._bootstrap_external>", line 995, in exec_module
+  File "<frozen importlib._bootstrap>", line 488, in _call_with_frames_removed
+  File "/tmp/tmppgj2wj0q.py", line 1, in <module>
+    def priority(item: float, bins: np.ndarray) -> np.ndarray:
+                                    ^^
+NameError: name 'np' is not defined
+17:42:16 WARNING [default_discovery_controller] Generated solution exceeds maximum length (iteration=87, attempt 3/3): 92236 > 20000
+17:42:16 ERROR [default_discovery_controller] All 3 retry attempts failed due to parse/validation error: Generated solution exceeds maximum length (92236 > 20000)
+17:42:16 WARNING [controller] Iteration 87 failed (used 3 attempts): Generated solution exceeds maximum length (92236 > 20000) (after 3 attempts)
+17:43:50 [default_discovery_controller] Iteration 90: Program 9d64b3e2-4c3b-482f-93b8-73cb4c2f0e6e (parent: 57b52cb0-09e3-46fa-9308-266ff29bdd93) completed in 93.33s (llm: 93.16s, eval: 0.17s)
+17:43:50 [runner] Checkpoint 90: best=uniform=0.9513, weibull=0.9581, triplets=0.9043, staged=0.7213, uniform_excess_pct=5.1191, weibull_excess_pct=4.3773, triplets_excess_pct=10.6000, staged_excess_pct=38.6400, combined_score=0.8837, validity=1.0000, eval_time=0.1112
+17:45:40 WARNING [default_discovery_controller] Generated solution exceeds maximum length (iteration=91, attempt 1/3): 92708 > 20000
+17:47:31 WARNING [default_discovery_controller] Evaluation failed (attempt 2/3): validity=0.0, error=Traceback (most recent call last):
+  File "/home/omar/Desktop/code-stuff/parallel_evox/benchmarks/bin_packing/evaluator.py", line 74, in <module>
+    _worker(sys.argv[2], sys.argv[3])
+  File "/home/omar/Desktop/code-stuff/parallel_evox/benchmarks/bin_packing/evaluator.py", line 68, in _worker
+    spec.loader.exec_module(module)
+  File "<frozen importlib._bootstrap_external>", line 995, in exec_module
+  File "<frozen importlib._bootstrap>", line 488, in _call_with_frames_removed
+  File "/tmp/tmpx97uwt6g.py", line 1, in <module>
+    def priority(item: float, bins: np.ndarray) -> np.ndarray:
+                                    ^^
+NameError: name 'np' is not defined
+
+Evaluation failed: Traceback (most recent call last):
+  File "/home/omar/Desktop/code-stuff/parallel_evox/benchmarks/bin_packing/evaluator.py", line 74, in <module>
+    _worker(sys.argv[2], sys.argv[3])
+  File "/home/omar/Desktop/code-stuff/parallel_evox/benchmarks/bin_packing/evaluator.py", line 68, in _worker
+    spec.loader.exec_module(module)
+  File "<frozen importlib._bootstrap_external>", line 995, in exec_module
+  File "<frozen importlib._bootstrap>", line 488, in _call_with_frames_removed
+  File "/tmp/tmp0xmy557o.py", line 1, in <module>
+    def priority(item: float, bins: np.ndarray) -> np.ndarray:
+                                    ^^
+NameError: name 'np' is not defined
+Evaluation (train): combined_score=0.87315
+Evaluation (train): combined_score=0.88374
+Evaluation failed: Traceback (most recent call last):
+  File "/home/omar/Desktop/code-stuff/parallel_evox/benchmarks/bin_packing/evaluator.py", line 74, in <module>
+    _worker(sys.argv[2], sys.argv[3])
+  File "/home/omar/Desktop/code-stuff/parallel_evox/benchmarks/bin_packing/evaluator.py", line 68, in _worker
+    spec.loader.exec_module(module)
+  File "<frozen importlib._bootstrap_external>", line 995, in exec_module
+  File "<frozen importlib._bootstrap>", line 488, in _call_with_frames_removed
+  File "/tmp/tmpfrzc7fwc.py", line 1, in <module>
+    residual = bins - item
+               ^^^^
+NameError: name 'bins' is not defined. Did you mean: 'bin'?
+Evaluation failed: Traceback (most recent call last):
+  File "/home/omar/Desktop/code-stuff/parallel_evox/benchmarks/bin_packing/evaluator.py", line 74, in <module>
+    _worker(sys.argv[2], sys.argv[3])
+  File "/home/omar/Desktop/code-stuff/parallel_evox/benchmarks/bin_packing/evaluator.py", line 68, in _worker
+    spec.loader.exec_module(module)
+  File "<frozen importlib._bootstrap_external>", line 995, in exec_module
+  File "<frozen importlib._bootstrap>", line 488, in _call_with_frames_removed
+  File "/tmp/tmp4j31g1m9.py", line 1, in <module>
+    residual = bins - item
+               ^^^^
+NameError: name 'bins' is not defined. Did you mean: 'bin'?
+Evaluation (train): combined_score=0.84152
+Evaluation (train): combined_score=0.62873
+Evaluation (train): combined_score=0.88374
+Evaluation (train): combined_score=0.88374
+Evaluation (train): combined_score=0.88374
+Evaluation (train): combined_score=0.88374
+Evaluation failed: Traceback (most recent call last):
+  File "/home/omar/Desktop/code-stuff/parallel_evox/benchmarks/bin_packing/evaluator.py", line 74, in <module>
+    _worker(sys.argv[2], sys.argv[3])
+  File "/home/omar/Desktop/code-stuff/parallel_evox/benchmarks/bin_packing/evaluator.py", line 69, in _worker
+    metrics = score_instances(module.priority, load_instances(split))
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/omar/Desktop/code-stuff/parallel_evox/benchmarks/bin_packing/packing.py", line 64, in score_instances
+    used, lb = pack_online(priority, inst), lower_bound(inst)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/omar/Desktop/code-stuff/parallel_evox/benchmarks/bin_packing/packing.py", line 40, in pack_online
+    raise InvalidPriority(
+packing.InvalidPriority: priority returned shape () (expected (1,)) or non-finite values
+Evaluation failed: Traceback (most recent call last):
+  File "/home/omar/Desktop/code-stuff/parallel_evox/benchmarks/bin_packing/evaluator.py", line 74, in <module>
+    _worker(sys.argv[2], sys.argv[3])
+  File "/home/omar/Desktop/code-stuff/parallel_evox/benchmarks/bin_packing/evaluator.py", line 69, in _worker
+    metrics = score_instances(module.priority, load_instances(split))
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/omar/Desktop/code-stuff/parallel_evox/benchmarks/bin_packing/packing.py", line 64, in score_instances
+    used, lb = pack_online(priority, inst), lower_bound(inst)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/omar/Desktop/code-stuff/parallel_evox/benchmarks/bin_packing/packing.py", line 40, in pack_online
+    raise InvalidPriority(
+packing.InvalidPriority: priority returned shape () (expected (1,)) or non-finite values
+Evaluation (train): combined_score=0.77764
+Evaluation (train): combined_score=0.85624
+Evaluation failed: Traceback (most recent call last):
+  File "/home/omar/Desktop/code-stuff/parallel_evox/benchmarks/bin_packing/evaluator.py", line 74, in <module>
+    _worker(sys.argv[2], sys.argv[3])
+  File "/home/omar/Desktop/code-stuff/parallel_evox/benchmarks/bin_packing/evaluator.py", line 68, in _worker
+    spec.loader.exec_module(module)
+  File "<frozen importlib._bootstrap_external>", line 995, in exec_module
+  File "<frozen importlib._bootstrap>", line 488, in _call_with_frames_removed
+  File "/tmp/tmp39niznvp.py", line 1, in <module>
+    penalty = np.where(residual > 0, np.maximum(0.0, threshold - residual) ** 2, 0.0)
+              ^^
+NameError: name 'np' is not defined
+Evaluation (train): combined_score=0.88352
+Evaluation (train): combined_score=0.88352
+Evaluation (train): combined_score=0.88374
+Evaluation (train): combined_score=0.88374
+Evaluation (train): combined_score=0.84285
+Evaluation (train): combined_score=0.86026
+Evaluation (train): combined_score=0.86171
+Evaluation (train): combined_score=0.83798
+Evaluation (train): combined_score=0.86171
+Evaluation (train): combined_score=0.49944
+Evaluation (train): combined_score=0.88233
+Evaluation (train): combined_score=0.49944
+Evaluation failed: Traceback (most recent call last):
+  File "/home/omar/Desktop/code-stuff/parallel_evox/benchmarks/bin_packing/evaluator.py", line 74, in <module>
+    _worker(sys.argv[2], sys.argv[3])
+  File "/home/omar/Desktop/code-stuff/parallel_evox/benchmarks/bin_packing/evaluator.py", line 69, in _worker
+    metrics = score_instances(module.priority, load_instances(split))
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/omar/Desktop/code-stuff/parallel_evox/benchmarks/bin_packing/packing.py", line 64, in score_instances
+    used, lb = pack_online(priority, inst), lower_bound(inst)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/omar/Desktop/code-stuff/parallel_evox/benchmarks/bin_packing/packing.py", line 38, in pack_online
+    scores = np.asarray(priority(item / capacity, bins), dtype=float)
+                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/tmpx9gjn6ni.py", line 2, in priority
+    bins = np.asarray(bins, dtype=float)
+           ^^
+NameError: name 'np' is not defined
+Evaluation failed: Traceback (most recent call last):
+  File "/home/omar/Desktop/code-stuff/parallel_evox/benchmarks/bin_packing/evaluator.py", line 74, in <module>
+    _worker(sys.argv[2], sys.argv[3])
+  File "/home/omar/Desktop/code-stuff/parallel_evox/benchmarks/bin_packing/evaluator.py", line 68, in _worker
+    spec.loader.exec_module(module)
+  File "<frozen importlib._bootstrap_external>", line 995, in exec_module
+  File "<frozen importlib._bootstrap>", line 488, in _call_with_frames_removed
+  File "/tmp/tmppgj2wj0q.py", line 1, in <module>
+    def priority(item: float, bins: np.ndarray) -> np.ndarray:
+                                    ^^
+NameError: name 'np' is not defined
+Evaluation (train): combined_score=0.88132
+Evaluation failed: Traceback (most recent call last):
+  File "/home/omar/Desktop/code-stuff/parallel_evox/benchmarks/bin_packing/evaluator.py", line 74, in <module>
+    _worker(sys.argv[2], sys.argv[3])
+  File "/home/omar/Desktop/code-stuff/parallel_evox/benchmarks/bin_packing/evaluator.py", line 68, in _worker
+    spec.loader.exec_module(module)
+  File "<frozen importlib._bootstrap_external>", line 995, in exec_module
+  File "<frozen importlib._bootstrap>", line 488, in _call_with_frames_removed
+  File "/tmp/tmpx97uwt6g.py", line 1, in <module>
+    def priority(item: float, bins: np.ndarray) -> np.ndarray:
+                                    ^^
+NameError: name 'np' is not defined
+Evaluation failed: Traceback (most recent call last):
+  File "/home/omar/Desktop/code-stuff/parallel_evox/benchmarks/bin_packing/evaluator.py", line 74, in <module>
+    _worker(sys.argv[2], sys.argv[3])
+  File "/home/omar/Desktop/code-stuff/parallel_evox/benchmarks/bin_packing/evaluator.py", line 69, in _worker
+    metrics = score_instances(module.priority, load_instances(split))
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/omar/Desktop/code-stuff/parallel_evox/benchmarks/bin_packing/packing.py", line 64, in score_instances
+    used, lb = pack_online(priority, inst), lower_bound(inst)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/omar/Desktop/code-stuff/parallel_evox/benchmarks/bin_packing/packing.py", line 38, in pack_online
+    scores = np.asarray(priority(item / capacity, bins), dtype=float)
+                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/tmpvy8cpws7.py", line 3, in priority
+    scores = np.zeros(n)
+             ^^
+NameError: name 'np' is not defined. Did you mean: 'n'?17:49:17 WARNING [default_discovery_controller] Evaluation failed (attempt 3/3): validity=0.0, error=Traceback (most recent call last):
+  File "/home/omar/Desktop/code-stuff/parallel_evox/benchmarks/bin_packing/evaluator.py", line 74, in <module>
+    _worker(sys.argv[2], sys.argv[3])
+  File "/home/omar/Desktop/code-stuff/parallel_evox/benchmarks/bin_packing/evaluator.py", line 69, in _worker
+    metrics = score_instances(module.priority, load_instances(split))
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/omar/Desktop/code-stuff/parallel_evox/benchmarks/bin_packing/packing.py", line 64, in score_instances
+    used, lb = pack_online(priority, inst), lower_bound(inst)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/omar/Desktop/code-stuff/parallel_evox/benchmarks/bin_packing/packing.py", line 38, in pack_online
+    scores = np.asarray(priority(item / capacity, bins), dtype=float)
+                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/tmpvy8cpws7.py", line 3, in priority
+    scores = np.zeros(n)
+             ^^
+NameError: name 'np' is not defined. Did you mean: 'n'?
+17:49:17 ERROR [default_discovery_controller] All 3 retry attempts failed. Final error: Traceback (most recent call last):
+  File "/home/omar/Desktop/code-stuff/parallel_evox/benchmarks/bin_packing/evaluator.py", line 74, in <module>
+    _worker(sys.argv[2], sys.argv[3])
+  File "/home/omar/Desktop/code-stuff/parallel_evox/benchmarks/bin_packing/evaluator.py", line 69, in _worker
+    metrics = score_instances(module.priority, load_instances(split))
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/omar/Desktop/code-stuff/parallel_evox/benchmarks/bin_packing/packing.py", line 64, in score_instances
+    used, lb = pack_online(priority, inst), lower_bound(inst)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/omar/Desktop/code-stuff/parallel_evox/benchmarks/bin_packing/packing.py", line 38, in pack_online
+    scores = np.asarray(priority(item / capacity, bins), dtype=float)
+                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/tmpvy8cpws7.py", line 3, in priority
+    scores = np.zeros(n)
+             ^^
+NameError: name 'np' is not defined. Did you mean: 'n'?
+17:49:17 WARNING [controller] Iteration 91 failed (used 3 attempts): Evaluator failed after 3 attempts: Traceback (most recent call last):
+  File "/home/omar/Desktop/code-stuff/parallel_evox/benchmarks/bin_packing/evaluator.py", line 74, in <module>
+    _worker(sys.argv[2], sys.argv[3])
+  File "/home/omar/Desktop/code-stuff/parallel_evox/benchmarks/bin_packing/evaluator.py", line 69, in _worker
+    metrics = score_instances(module.priority, load_instances(split))
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/omar/Desktop/code-stuff/parallel_evox/benchmarks/bin_packing/packing.py", line 64, in score_instances
+    used, lb = pack_online(priority, inst), lower_bound(inst)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/omar/Desktop/code-stuff/parallel_evox/benchmarks/bin_packing/packing.py", line 38, in pack_online
+    scores = np.asarray(priority(item / capacity, bins), dtype=float)
+                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/tmpvy8cpws7.py", line 3, in priority
+    scores = np.zeros(n)
+             ^^
+NameError: name 'np' is not defined. Did you mean: 'n'?
+17:52:09 WARNING [default_discovery_controller] Generated solution exceeds maximum length (iteration=94, attempt 1/3): 95562 > 20000
+17:53:34 [default_discovery_controller] Iteration 94: Program ff4c1e71-8fa6-4dca-80cd-e756c479b1f5 (parent: b7678f12-0981-4d6a-9839-aca192960a87) completed in 191.61s (llm: 85.05s, eval: 0.15s)
+17:55:20 WARNING [default_discovery_controller] Generated solution exceeds maximum length (iteration=96, attempt 1/3): 98821 > 20000
+17:57:08 WARNING [default_discovery_controller] Generated solution exceeds maximum length (iteration=96, attempt 2/3): 88972 > 20000
+17:58:52 WARNING [default_discovery_controller] Evaluation failed (attempt 3/3): validity=0.0, error=Traceback (most recent call last):
+  File "/home/omar/Desktop/code-stuff/parallel_evox/benchmarks/bin_packing/evaluator.py", line 74, in <module>
+    _worker(sys.argv[2], sys.argv[3])
+  File "/home/omar/Desktop/code-stuff/parallel_evox/benchmarks/bin_packing/evaluator.py", line 68, in _worker
+    spec.loader.exec_module(module)
+  File "<frozen importlib._bootstrap_external>", line 995, in exec_module
+  File "<frozen importlib._bootstrap>", line 488, in _call_with_frames_removed
+  File "/tmp/tmp3blo7kob.py", line 1, in <module>
+    def priority(item: float, bins: np.ndarray) -> np.ndarray:
+                                    ^^
+NameError: name 'np' is not defined
+17:58:52 ERROR [default_discovery_controller] All 3 retry attempts failed. Final error: Traceback (most recent call last):
+  File "/home/omar/Desktop/code-stuff/parallel_evox/benchmarks/bin_packing/evaluator.py", line 74, in <module>
+    _worker(sys.argv[2], sys.argv[3])
+  File "/home/omar/Desktop/code-stuff/parallel_evox/benchmarks/bin_packing/evaluator.py", line 68, in _worker
+    spec.loader.exec_module(module)
+  File "<frozen importlib._bootstrap_external>", line 995, in exec_module
+  File "<frozen importlib._bootstrap>", line 488, in _call_with_frames_removed
+  File "/tmp/tmp3blo7kob.py", line 1, in <module>
+    def priority(item: float, bins: np.ndarray) -> np.ndarray:
+                                    ^^
+NameError: name 'np' is not defined
+17:58:52 WARNING [controller] Iteration 96 failed (used 3 attempts): Evaluator failed after 3 attempts: Traceback (most recent call last):
+  File "/home/omar/Desktop/code-stuff/parallel_evox/benchmarks/bin_packing/evaluator.py", line 74, in <module>
+    _worker(sys.argv[2], sys.argv[3])
+  File "/home/omar/Desktop/code-stuff/parallel_evox/benchmarks/bin_packing/evaluator.py", line 68, in _worker
+    spec.loader.exec_module(module)
+  File "<frozen importlib._bootstrap_external>", line 995, in exec_module
+  File "<frozen importlib._bootstrap>", line 488, in _call_with_frames_removed
+  File "/tmp/tmp3blo7kob.py", line 1, in <module>
+    def priority(item: float, bins: np.ndarray) -> np.ndarray:
+                                    ^^
+NameError: name 'np' is not defined
+18:00:28 [default_discovery_controller] Iteration 99: Program e06569ae-a0d4-4fa8-a0d8-835c52f34d4d (parent: b7678f12-0981-4d6a-9839-aca192960a87) completed in 96.60s (llm: 96.47s, eval: 0.13s)
+18:02:15 WARNING [default_discovery_controller] Generated solution exceeds maximum length (iteration=100, attempt 1/3): 86416 > 20000
+18:03:55 WARNING [default_discovery_controller] Generated solution exceeds maximum length (iteration=100, attempt 2/3): 93153 > 20000
+18:05:38 WARNING [default_discovery_controller] Evaluation failed (attempt 3/3): validity=0.0, error=Traceback (most recent call last):
+  File "/home/omar/Desktop/code-stuff/parallel_evox/benchmarks/bin_packing/evaluator.py", line 74, in <module>
+    _worker(sys.argv[2], sys.argv[3])
+  File "/home/omar/Desktop/code-stuff/parallel_evox/benchmarks/bin_packing/evaluator.py", line 69, in _worker
+    metrics = score_instances(module.priority, load_instances(split))
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/omar/Desktop/code-stuff/parallel_evox/benchmarks/bin_packing/packing.py", line 64, in score_instances
+    used, lb = pack_online(priority, inst), lower_bound(inst)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/omar/Desktop/code-stuff/parallel_evox/benchmarks/bin_packing/packing.py", line 38, in pack_online
+    scores = np.asarray(priority(item / capacity, bins), dtype=float)
+                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/tmpd29jwj0l.py", line 2, in priority
+    bins = np.asarray(bins, dtype=float)
+           ^^
+NameError: name 'np' is not defined. Did you mean: 'n'?
+18:05:38 ERROR [default_discovery_controller] All 3 retry attempts failed. Final error: Traceback (most recent call last):
+  File "/home/omar/Desktop/code-stuff/parallel_evox/benchmarks/bin_packing/evaluator.py", line 74, in <module>
+    _worker(sys.argv[2], sys.argv[3])
+  File "/home/omar/Desktop/code-stuff/parallel_evox/benchmarks/bin_packing/evaluator.py", line 69, in _worker
+    metrics = score_instances(module.priority, load_instances(split))
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/omar/Desktop/code-stuff/parallel_evox/benchmarks/bin_packing/packing.py", line 64, in score_instances
+    used, lb = pack_online(priority, inst), lower_bound(inst)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/omar/Desktop/code-stuff/parallel_evox/benchmarks/bin_packing/packing.py", line 38, in pack_online
+    scores = np.asarray(priority(item / capacity, bins), dtype=float)
+                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/tmpd29jwj0l.py", line 2, in priority
+    bins = np.asarray(bins, dtype=float)
+           ^^
+NameError: name 'np' is not defined. Did you mean: 'n'?
+18:05:38 WARNING [controller] Iteration 100 failed (used 3 attempts): Evaluator failed after 3 attempts: Traceback (most recent call last):
+  File "/home/omar/Desktop/code-stuff/parallel_evox/benchmarks/bin_packing/evaluator.py", line 74, in <module>
+    _worker(sys.argv[2], sys.argv[3])
+  File "/home/omar/Desktop/code-stuff/parallel_evox/benchmarks/bin_packing/evaluator.py", line 69, in _worker
+    metrics = score_instances(module.priority, load_instances(split))
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/omar/Desktop/code-stuff/parallel_evox/benchmarks/bin_packing/packing.py", line 64, in score_instances
+    used, lb = pack_online(priority, inst), lower_bound(inst)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/omar/Desktop/code-stuff/parallel_evox/benchmarks/bin_packing/packing.py", line 38, in pack_online
+    scores = np.asarray(priority(item / capacity, bins), dtype=float)
+                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/tmpd29jwj0l.py", line 2, in priority
+    bins = np.asarray(bins, dtype=float)
+           ^^
+NameError: name 'np' is not defined. Did you mean: 'n'?
+18:05:38 [controller] [SOLUTION EVOLUTION] Evolution completed: evox
+18:05:38 [runner] Checkpoint 100: best=uniform=0.9513, weibull=0.9581, triplets=0.9043, staged=0.7213, uniform_excess_pct=5.1191, weibull_excess_pct=4.3773, triplets_excess_pct=10.6000, staged_excess_pct=38.6400, combined_score=0.8837, validity=1.0000, eval_time=0.1112
+18:05:38 [runner] Test evaluation for best program: uniform=0.9513, weibull=0.9581, triplets=0.9043, staged=0.7213, uniform_excess_pct=5.1191, weibull_excess_pct=4.3773, triplets_excess_pct=10.6000, staged_excess_pct=38.6400, combined_score=0.8837, validity=1.0000, eval_time=0.1106
+18:05:38 [runner] Discovery completed. Best: uniform=0.9513, weibull=0.9581, triplets=0.9043, staged=0.7213, uniform_excess_pct=5.1191, weibull_excess_pct=4.3773, triplets_excess_pct=10.6000, staged_excess_pct=38.6400, combined_score=0.8837, validity=1.0000, eval_time=0.1112, test_uniform=0.9513, test_weibull=0.9581, test_triplets=0.9043, test_staged=0.7213, test_uniform_excess_pct=5.1191, test_weibull_excess_pct=4.3773, test_triplets_excess_pct=10.6000, test_staged_excess_pct=38.6400, test_combined_score=0.8837, test_validity=1.0000, test_eval_time=0.1106
+
+Evaluation (train): combined_score=0.73243
+Evaluation failed: Traceback (most recent call last):
+  File "/home/omar/Desktop/code-stuff/parallel_evox/benchmarks/bin_packing/evaluator.py", line 74, in <module>
+    _worker(sys.argv[2], sys.argv[3])
+  File "/home/omar/Desktop/code-stuff/parallel_evox/benchmarks/bin_packing/evaluator.py", line 68, in _worker
+    spec.loader.exec_module(module)
+  File "<frozen importlib._bootstrap_external>", line 995, in exec_module
+  File "<frozen importlib._bootstrap>", line 488, in _call_with_frames_removed
+  File "/tmp/tmp3blo7kob.py", line 1, in <module>
+    def priority(item: float, bins: np.ndarray) -> np.ndarray:
+                                    ^^
+NameError: name 'np' is not defined
+Evaluation (train): combined_score=0.82536
+Evaluation failed: Traceback (most recent call last):
+  File "/home/omar/Desktop/code-stuff/parallel_evox/benchmarks/bin_packing/evaluator.py", line 74, in <module>
+    _worker(sys.argv[2], sys.argv[3])
+  File "/home/omar/Desktop/code-stuff/parallel_evox/benchmarks/bin_packing/evaluator.py", line 69, in _worker
+    metrics = score_instances(module.priority, load_instances(split))
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/omar/Desktop/code-stuff/parallel_evox/benchmarks/bin_packing/packing.py", line 64, in score_instances
+    used, lb = pack_online(priority, inst), lower_bound(inst)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/omar/Desktop/code-stuff/parallel_evox/benchmarks/bin_packing/packing.py", line 38, in pack_online
+    scores = np.asarray(priority(item / capacity, bins), dtype=float)
+                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/tmpd29jwj0l.py", line 2, in priority
+    bins = np.asarray(bins, dtype=float)
+           ^^
+NameError: name 'np' is not defined. Did you mean: 'n'?
+Evaluation (train): combined_score=0.88374
+
+Discovery complete!
+Best program metrics:
+  uniform: 0.9513
+  weibull: 0.9581
+  triplets: 0.9043
+  staged: 0.7213
+  uniform_excess_pct: 5.1191
+  weibull_excess_pct: 4.3773
+  triplets_excess_pct: 10.6000
+  staged_excess_pct: 38.6400
+  combined_score: 0.8837
+  validity: 1.0000
+  eval_time: 0.1112
+  test_uniform: 0.9513
+  test_weibull: 0.9581
+  test_triplets: 0.9043
+  test_staged: 0.7213
+  test_uniform_excess_pct: 5.1191
+  test_weibull_excess_pct: 4.3773
+  test_triplets_excess_pct: 10.6000
+  test_staged_excess_pct: 38.6400
+  test_combined_score: 0.8837
+  test_validity: 1.0000
+  test_eval_time: 0.1106
+
+Latest checkpoint: runs/evox_baseline_1/checkpoints/checkpoint_100
+To resume: --checkpoint runs/evox_baseline_1/checkpoints/checkpoint_100
