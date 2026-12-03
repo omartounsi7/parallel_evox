@@ -57,6 +57,7 @@ class Script:
         self.strategy_code = strategy_code
         self.solution_calls = 0
         self.strategy_calls = 0
+        self.strategy_prompts: List[str] = []  # the user message of each strategy request
 
     def answer(self, system_message: str, messages: List[Dict[str, Any]]) -> str:
         if SOLUTION_TASK in (system_message or ""):
@@ -65,6 +66,7 @@ class Script:
             return f"```python\n# call {self.solution_calls}\nSCORE = {score}\n```"
         if "EvolvedProgramDatabase" in (system_message or ""):
             self.strategy_calls += 1
+            self.strategy_prompts.append(messages[-1]["content"])
             code = self.strategy_code.replace(
                 "# EVOLVE-BLOCK-START", f"# EVOLVE-BLOCK-START\n# strategy {self.strategy_calls}"
             )
@@ -90,7 +92,8 @@ def fake_pool_class(script: Script):
 
 
 def run(tmp_path, script: Script, iterations: int, num_strategies: int = 3, window: int = 2):
-    """Run Parallel EvoX with the fake models; return the controller, after the run."""
+    """Run EvoX with the fake models; return the Parallel EvoX controller after the run, or
+    None with num_strategies = 1 (skydiscover's own controller runs then)."""
     evaluator = tmp_path / "evaluator.py"
     evaluator.write_text(EVALUATOR)
     seed = tmp_path / "seed.py"
@@ -133,8 +136,8 @@ def run(tmp_path, script: Script, iterations: int, num_strategies: int = 3, wind
             output_dir=str(tmp_path / "out"),
             cleanup=False,
         )
-    assert len(created) == 1
-    return created[0]
+    assert len(created) == (1 if num_strategies > 1 else 0)
+    return created[0] if created else None
 
 
 def strategy_ids(controller) -> List[str]:
@@ -225,3 +228,24 @@ class TestFailures:
         assert controller.portfolio.last_iteration >= 25
         for slot in controller.portfolio.slots:
             assert set(slot.database.programs) == set(controller.portfolio.programs)
+
+
+class TestStrategyPrompt:
+    def test_parallel_prompts_show_the_other_active_strategies(self, tmp_path):
+        script = Script({3: 0.6, 12: 0.7}, INITIAL_STRATEGY)
+        run(tmp_path, script, iterations=20)
+        prompts = script.strategy_prompts
+        assert len(prompts) > 2
+        assert all("## Other Active Search Algorithms" in p for p in prompts)
+        assert all("3 search algorithms are active at once" in p for p in prompts)
+        # the first strategy written fills slot 2: the only other is the initial strategy
+        assert prompts[0].count("### Active algorithm in slot") == 1
+        assert "Approach: Initial search strategy database." in prompts[0]
+        # later ones: at most the 2 others, the strategy being replaced left out
+        assert all(p.count("### Active algorithm in slot") <= 2 for p in prompts)
+
+    def test_evox_prompts_have_no_such_part(self, tmp_path):
+        script = Script({3: 0.6}, INITIAL_STRATEGY)
+        assert run(tmp_path, script, iterations=12, num_strategies=1) is None
+        assert script.strategy_prompts  # EvoX wrote strategies
+        assert not any("Other Active Search Algorithms" in p for p in script.strategy_prompts)

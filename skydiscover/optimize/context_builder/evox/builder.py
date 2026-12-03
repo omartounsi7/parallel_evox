@@ -161,6 +161,11 @@ class EvoxContextBuilder(DefaultContextBuilder):
         system_message = self._get_system_message()
 
         search_window_context = fmt.format_search_window_context(context)
+        # Parallel EvoX (parallel_evox addition, plan P8): the other active strategies, only
+        # when the controller passes them (search.num_strategies > 1)
+        active_strategies = fmt.format_active_strategies(context.get("active_strategies"))
+        if active_strategies:
+            search_window_context += "\n\n" + active_strategies
 
         db_stats = context.get("db_stats", {})
 

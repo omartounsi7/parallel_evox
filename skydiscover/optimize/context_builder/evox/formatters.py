@@ -624,3 +624,79 @@ def parse_batch_summaries(response: str, programs_data: List[Dict]) -> Dict[int,
     if not summaries and response:
         summaries[programs_data[0]["program_num"]] = response
     return summaries
+
+
+# ---------------------------------------------------------------------------
+# Parallel EvoX (parallel_evox addition, plan P8): the other active strategies
+# ---------------------------------------------------------------------------
+
+DESCRIPTION_LIMIT = 300
+
+
+def describe_strategy(code: str) -> str:
+    """A short description of a search strategy, from its code: the docstring of its
+    EvolvedProgramDatabase class, else of its module, else its first comment."""
+    import ast
+
+    text = ""
+    try:
+        tree = ast.parse(code)
+        for node in ast.walk(tree):
+            if isinstance(node, ast.ClassDef) and node.name == "EvolvedProgramDatabase":
+                text = ast.get_docstring(node) or ""
+                break
+        text = text or ast.get_docstring(tree) or ""
+    except SyntaxError:
+        pass
+    if not text:
+        for line in code.splitlines():
+            stripped = line.strip()
+            if stripped.startswith("#") and "EVOLVE-BLOCK" not in stripped:
+                text = stripped.lstrip("#").strip()
+                if text:
+                    break
+    text = " ".join(text.split())
+    if len(text) > DESCRIPTION_LIMIT:
+        text = text[: DESCRIPTION_LIMIT - 3].rstrip() + "..."
+    return text or "(no description in its code)"
+
+
+def format_active_strategies(active: Optional[Dict[str, Any]]) -> str:
+    """The prompt part on the other active strategies, when several are deployed at once.
+
+    ``active`` is ``context["active_strategies"]``, set only by Parallel EvoX: the number of
+    strategies, the record threshold, and the other active strategies (slot, code, passes,
+    records, score). Returns "" without it, so EvoX's own prompts do not change.
+    """
+    if not active:
+        return ""
+    count = int(active.get("num_strategies") or 0)
+    threshold = float(active.get("threshold") or 0.0)
+    others = active.get("strategies") or []
+    lines = [
+        "## Other Active Search Algorithms",
+        f"Your algorithm will not run alone: {count} search algorithms are active at once. They "
+        "take turns choosing the next iteration (round-robin), and all add to and sample from the "
+        "same solution population, so each sees the programs the others produce. Your algorithm "
+        f"is judged only on the iterations it chooses itself: about 1 in {count} of the run's "
+        "iterations, and its window above counts those.",
+    ]
+    if others:
+        lines.append("These are the other algorithms active now:")
+        for other in others:
+            lines.append("")
+            lines.append(f"### Active algorithm in slot {other.get('slot')}")
+            lines.append(f"- Approach: {describe_strategy(other.get('code') or '')}")
+            lines.append(
+                f"- Iterations chosen so far: {other.get('passes', 0)}; records set: "
+                f"{other.get('records', 0)} (a record is a child that raised the best score by "
+                f"more than {threshold:.4f}); score so far: {float(other.get('score') or 0.0):.4f}"
+            )
+        lines.append("")
+        lines.append(
+            "Design an algorithm that complements these, exploring what they do not, instead of "
+            "repeating them."
+        )
+    else:
+        lines.append("No other algorithm is active right now; others will join later.")
+    return "\n".join(lines)

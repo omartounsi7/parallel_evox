@@ -120,6 +120,12 @@ strategy prompt, its validation (`search_strategy_evaluator.py`), 3 attempts. On
 an **"Active strategies" section** in the strategy prompt, listing the other active strategies (a
 short description from their code's docstring or first comment, score so far, children and records) and asking for a strategy that complements them
 rather than repeats them. The section is absent when K = 1, so the k = 1 prompt does not change.
+- *As built (S5):* "## Other Active Search Algorithms", right after EvoX's search-window text. It says
+  that K algorithms take turns over one shared population, that the new one is judged only on the
+  iterations it chooses (about 1 in K), and lists each other active strategy: its slot, a description
+  (its `EvolvedProgramDatabase` docstring, else its module docstring, else its first comment, cut to
+  300 characters), its iterations, records and score so far. The controller passes them as
+  `context["active_strategies"]`, which EvoX never sets.
 - **The archive's first entry:** EvoX adds the initial strategy to the archive at its first switch. With
   K > 1 the first slot filling does the same (P5), and the initial strategy's entry gets its final score
   when it retires.

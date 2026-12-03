@@ -14,6 +14,8 @@ docs/parallel-evox-plan.md (P1 to P12). What this class changes, and only that:
   slot is filled at a time, each new strategy finishing its warm-up before the next is written.
 - **Judging** (P6, P7): each strategy has its own ``StrategyJudge``; a stagnated strategy is
   replaced in its slot, and its archive entry gets its J, from its own children.
+- **The strategy prompt** (P8): it also shows the other active strategies, and asks for a
+  strategy that complements them.
 - **Failures** (P9): a failed write keeps the old strategy (W more passes) or leaves the slot
   empty (W passes); a strategy whose ``sample`` or ``add`` raises gives its slot back to the
   strategy it replaced, or leaves it empty.
@@ -292,7 +294,7 @@ class ParallelCoEvolutionController(CoEvolutionController):
         )
         await self._archive_initial_strategy()  # the archive's first entry, if not yet made
         await self._archive_strategy(strategy_id)
-        written = await self._write_strategy(solution_iter, old.code)
+        written = await self._write_strategy(solution_iter, old.code, replacing=strategy_id)
         if written is None:
             judge.new_trial()
             return
@@ -378,14 +380,26 @@ class ParallelCoEvolutionController(CoEvolutionController):
     # Writing a strategy (EvoX's machinery)
     # ------------------------------------------------------------------
 
-    async def _write_strategy(self, solution_iter: int, active_code: str) -> Optional[Written]:
-        """Write and load one strategy with EvoX's strategy writer; None if it fails."""
+    async def _write_strategy(
+        self, solution_iter: int, active_code: str, replacing: Optional[str] = None
+    ) -> Optional[Written]:
+        """Write and load one strategy with EvoX's strategy writer; None if it fails. Its prompt
+        also shows the other active strategies (P8), the one being replaced left out."""
         number = self._num_search_evolutions
         self._num_search_evolutions += 1
         search_stats = self._build_search_stats(solution_iter)
         self.search_controller._prompt_context = {
             "search_stats": search_stats["search_algorithm_stats"],
             "db_stats": search_stats["db_stats"],
+            "active_strategies": {
+                "num_strategies": self.num_strategies,
+                "threshold": self.DEFAULT_IMPROVEMENT_THRESHOLD,
+                "strategies": [
+                    summary
+                    for summary in self.active_summaries()
+                    if summary["strategy_id"] != replacing
+                ],
+            },
         }
         outcome = await self.search_controller.run_discovery(
             start_iteration=number, max_iterations=1, post_process_result=False
@@ -529,6 +543,11 @@ class ParallelCoEvolutionController(CoEvolutionController):
         for position, slot in enumerate(self.portfolio.slots):
             judge = self.judges.get(slot.strategy_id)
             summary = judge.summary() if judge else {}
-            summary.update(slot=position + 1, strategy=self._name(slot.strategy_id), code=slot.code)
+            summary.update(
+                slot=position + 1,
+                strategy=self._name(slot.strategy_id),
+                strategy_id=slot.strategy_id,
+                code=slot.code,
+            )
             summaries.append(summary)
         return summaries
